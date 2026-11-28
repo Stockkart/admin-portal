@@ -1,0 +1,228 @@
+/**
+ * StockKart design tokens (--sk-*).
+ * Legacy app variables (--bg-primary, --text-primary, …) are aliased for backward compatibility.
+ */
+:root,
+[data-theme='light'] {
+  --sk-color-bg-canvas: #ffffff;
+  --sk-color-bg-surface: #f8fafc;
+  --sk-color-bg-elevated: #ffffff;
+  --sk-color-bg-muted: #f1f5f9;
+  /* Sidebar base (flat fallback); rail uses a stronger CSS gradient */
+  --sk-color-bg-sidebar: #15233b;
+  --sk-color-bg-header: #f3f6fb;
+  --sk-color-text-primary: #0f172a;
+  --sk-color-text-secondary: #475569;
+  --sk-color-text-muted: #64748b;
+  --sk-color-text-inverse: #ffffff;
+  /* Brochure amber for the one headline promo (promo button, "Most popular" pill). Same in both
+     themes: it always sits on its own fill with dark text. */
+  --sk-color-promo: #f59e0b;
+  --sk-color-promo-hover: #fbbf24;
+  --sk-color-promo-text: #1f2937;
+  /* Text on surfaces that stay dark in both themes (navy sale strip, My Plan hero). */
+  --sk-color-on-dark: #ffffff;
+  --sk-color-border-default: #e2e8f0;
+  --sk-color-border-strong: #cbd5e1;
+  /* Brand aligned to sidebar navy */
+  --sk-color-brand: #1e3a5f;
+  --sk-color-brand-hover: #15233b;
+  --sk-color-brand-cyan: #3b82f6;
+  --sk-color-brand-soft: rgba(30, 58, 95, 0.12);
+  --sk-gradient-brand: linear-gradient(135deg, #243b5c 0%, #1e3a5f 100%);
+  --sk-gradient-brand-horizontal: linear-gradient(90deg, #1e3a5f 0%, #243b5c 100%);
+
+  --sk-color-accent: var(--sk-color-brand);
+  --sk-color-accent-hover: var(--sk-color-brand-hover);
+  --sk-color-accent-soft: var(--sk-color-brand-soft);
+  /* Clickable values inside tables and text (LinkButton, accounting entry links). */
+  --sk-color-link: #2563eb;
+  --sk-color-link-hover: #1d4ed8;
+  --sk-color-success: #059669;
+  --sk-color-success-soft: rgba(5, 150, 105, 0.12);
+  --sk-color-warning: #d97706;
+  --sk-color-warning-soft: rgba(217, 119, 6, 0.12);
+  --sk-color-danger: #dc2626;
+  --sk-color-danger-soft: rgba(220, 38, 38, 0.12);
+  --sk-color-info: #1e3a5f;
+  --sk-color-info-soft: rgba(30, 58, 95, 0.12);
+  /* Categorical palette: tells sibling groups apart (e.g. cafe menu sections). Not status colours. */
+  --sk-color-category-1: #1d4ed8;
+  --sk-color-category-2: #c2410c;
+  --sk-color-category-3: #be123c;
+  --sk-color-category-4: #0f766e;
+  --sk-color-category-5: #b45309;
+  --sk-color-category-6: #a21caf;
+  --sk-color-focus-ring: rgba(30, 58, 95, 0.35);
+  --sk-color-hover: rgba(15, 23, 42, 0.04);
+
+  --sk-space-none: 0;
+  --sk-space-xs: 4px;
+  --sk-space-sm: 8px;
+  --sk-space-md: 16px;
+  --sk-space-lg: 24px;
+  --sk-space-xl: 32px;
+  --sk-space-2xl: 48px;
+  --sk-space-3xl: 64px;
+
+  --sk-radius-none: 0;
+  --sk-radius-sm: 4px;
+  --sk-radius-md: 8px;
+  --sk-radius-lg: 12px;
+  --sk-radius-xl: 14px;
+  --sk-radius-full: 9999px;
+
+  --sk-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --sk-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --sk-shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.12);
+  --sk-shadow-marketing: 0 20px 50px rgba(15, 23, 42, 0.14);
+
+  --sk-z-dropdown: 1000;
+  --sk-z-sticky: 1100;
+  /* Menus that escape a scroll container by portalling to <body>: the registration
+     grid's unit dropdown and product typeahead. They are siblings there, so they
+     must share one declared layer rather than each picking a literal. */
+  --sk-z-popover: 1400;
+  --sk-z-floating: 8000;
+  --sk-z-modal: 9000;
+  --sk-z-toast: 9500;
+
+  --sk-font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui,
+    sans-serif;
+  --sk-font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui,
+    sans-serif;
+  --sk-font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', monospace;
+
+  --sk-space-marketing-y: 5rem;
+  --sk-space-marketing-y-sm: 3.5rem;
+
+  --sk-text-page-title: 1.5rem;
+  --sk-text-section: 0.75rem;
+  --sk-text-body: 0.9375rem;
+  --sk-text-caption: 0.8125rem;
+
+  /* HR attendance status colours (AttendanceCell, attendance calendars). Each status has a
+     foreground (letter) and a soft background; text on the soft bg meets 4.5:1 contrast. */
+  --sk-attendance-present: #047857;
+  --sk-attendance-present-bg: rgba(5, 150, 105, 0.14);
+  --sk-attendance-absent: #b91c1c;
+  --sk-attendance-absent-bg: rgba(220, 38, 38, 0.12);
+  --sk-attendance-half-day: #b45309;
+  --sk-attendance-half-day-bg: rgba(217, 119, 6, 0.14);
+  --sk-attendance-leave: #1d4ed8;
+  --sk-attendance-leave-bg: rgba(37, 99, 235, 0.12);
+  --sk-attendance-week-off: #475569;
+  --sk-attendance-week-off-bg: rgba(100, 116, 139, 0.14);
+  --sk-attendance-holiday: #7e22ce;
+  --sk-attendance-holiday-bg: rgba(147, 51, 234, 0.12);
+  --sk-attendance-unmarked: #64748b;
+  --sk-attendance-unmarked-bg: transparent;
+  --sk-attendance-late-dot: #dc2626;
+
+  /* Legacy aliases used across the app today */
+  --bg-primary: var(--sk-color-bg-canvas);
+  --bg-secondary: var(--sk-color-bg-sidebar);
+  --bg-card: var(--sk-color-bg-elevated);
+  --bg-muted: var(--sk-color-bg-muted);
+  --bg-tertiary: var(--sk-color-bg-surface);
+  --hover-bg: var(--sk-color-hover);
+  --text-primary: var(--sk-color-text-primary);
+  --text-secondary: var(--sk-color-text-secondary);
+  --text-tertiary: var(--sk-color-text-muted);
+  --border-color: var(--sk-color-border-default);
+  --border-hover: var(--sk-color-border-strong);
+  --link: var(--sk-color-accent);
+  --link-hover: var(--sk-color-accent-hover);
+  --bg-header: var(--sk-color-bg-header);
+  --btn-primary: var(--sk-color-accent);
+  --btn-text: #ffffff;
+  --shadow: rgba(15, 23, 42, 0.08);
+  --header-height: 64px;
+  --header-blur: rgba(243, 246, 251, 0.92);
+}
+
+[data-theme='dark'] {
+  /* Same value as light. AGENTS.md (Styling) asks for new tokens in both blocks. */
+  --sk-z-floating: 8000;
+
+  --sk-color-bg-canvas: #0f172a;
+  --sk-color-bg-surface: #111827;
+  --sk-color-bg-elevated: #1e293b;
+  --sk-color-bg-muted: #263349;
+  --sk-color-bg-sidebar: #0b1220;
+  --sk-color-bg-header: #111827;
+  --sk-color-text-primary: #f8fafc;
+  --sk-color-category-1: #60a5fa;
+  --sk-color-category-2: #fb923c;
+  --sk-color-category-3: #fb7185;
+  --sk-color-category-4: #2dd4bf;
+  --sk-color-category-5: #fbbf24;
+  --sk-color-category-6: #e879f9;
+  --sk-color-text-secondary: #cbd5e1;
+  --sk-color-text-muted: #94a3b8;
+  --sk-color-text-inverse: #0f172a;
+  /* Brochure amber for the one headline promo (promo button, "Most popular" pill). Same in both
+     themes: it always sits on its own fill with dark text. */
+  --sk-color-promo: #f59e0b;
+  --sk-color-promo-hover: #fbbf24;
+  --sk-color-promo-text: #1f2937;
+  /* Text on surfaces that stay dark in both themes (navy sale strip, My Plan hero). */
+  --sk-color-on-dark: #ffffff;
+  /* Shifted one step lighter than the surfaces. border-default was #1e293b,
+     identical to --sk-color-bg-elevated, so every card drawn as
+     `background: bg-elevated; border: 1px solid border-default` had a border
+     the exact colour of itself and read as having no border at all. */
+  --sk-color-border-default: #334155;
+  --sk-color-border-strong: #475569;
+  --sk-color-brand: #93c5fd;
+  --sk-color-brand-hover: #bfdbfe;
+  --sk-color-brand-cyan: #7dd3fc;
+  --sk-color-brand-soft: rgba(147, 197, 253, 0.18);
+  --sk-gradient-brand: linear-gradient(135deg, #60a5fa 0%, #93c5fd 100%);
+  --sk-gradient-brand-horizontal: linear-gradient(90deg, #3b82f6 0%, #60a5fa 100%);
+
+  --sk-color-accent: var(--sk-color-brand);
+  --sk-color-accent-hover: var(--sk-color-brand-hover);
+  --sk-color-accent-soft: var(--sk-color-brand-soft);
+  --sk-color-link: var(--sk-color-brand);
+  --sk-color-link-hover: var(--sk-color-brand-hover);
+  --sk-color-hover: rgba(248, 250, 252, 0.06);
+  --sk-color-focus-ring: rgba(147, 197, 253, 0.4);
+
+  /* HR attendance status colours — lighter foregrounds for dark surfaces. */
+  --sk-attendance-present: #6ee7b7;
+  --sk-attendance-present-bg: rgba(52, 211, 153, 0.16);
+  --sk-attendance-absent: #fca5a5;
+  --sk-attendance-absent-bg: rgba(248, 113, 113, 0.16);
+  --sk-attendance-half-day: #fcd34d;
+  --sk-attendance-half-day-bg: rgba(251, 191, 36, 0.16);
+  --sk-attendance-leave: #93c5fd;
+  --sk-attendance-leave-bg: rgba(96, 165, 250, 0.16);
+  --sk-attendance-week-off: #cbd5e1;
+  --sk-attendance-week-off-bg: rgba(148, 163, 184, 0.16);
+  --sk-attendance-holiday: #d8b4fe;
+  --sk-attendance-holiday-bg: rgba(192, 132, 252, 0.16);
+  --sk-attendance-unmarked: #94a3b8;
+  --sk-attendance-unmarked-bg: transparent;
+  --sk-attendance-late-dot: #f87171;
+
+  --bg-primary: var(--sk-color-bg-canvas);
+  --bg-secondary: var(--sk-color-bg-sidebar);
+  --bg-card: var(--sk-color-bg-elevated);
+  --bg-muted: var(--sk-color-bg-muted);
+  --bg-tertiary: var(--sk-color-bg-surface);
+  --hover-bg: var(--sk-color-hover);
+  --text-primary: var(--sk-color-text-primary);
+  --text-secondary: var(--sk-color-text-secondary);
+  --text-tertiary: var(--sk-color-text-muted);
+  --border-color: var(--sk-color-border-default);
+  --border-hover: var(--sk-color-border-strong);
+  --link: var(--sk-color-brand);
+  --link-hover: var(--sk-color-brand-hover);
+  --bg-header: var(--sk-color-bg-header);
+  --btn-primary: var(--sk-color-accent);
+  --btn-text: #ffffff;
+  --shadow: rgba(0, 0, 0, 0.35);
+  --header-height: 64px;
+  --header-blur: rgba(15, 23, 42, 0.92);
+}
