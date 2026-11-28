@@ -1,0 +1,14 @@
+node_modules
+build
+dist
+coverage
+.cache
+.react-router
+.vite
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+*.tsbuildinfo
+.netlify
