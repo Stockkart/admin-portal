@@ -9,7 +9,7 @@ import {
   Inline,
   Stack,
   Text,
-  ThemeToggle,
+  ThemeMenu,
   navItemClassName,
   navItemIconClassName,
   navItemLabelClassName,
@@ -90,7 +90,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                 {admin.email}
               </Text>
             </Stack>
-            <ThemeToggle />
+            <ThemeMenu />
             <Button
               size="sm"
               variant="ghost"

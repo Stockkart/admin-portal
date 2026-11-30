@@ -8,6 +8,7 @@ import {
   type LinksFunction,
 } from 'react-router';
 import { ThemeProvider, ToastProvider } from '@inventory-platform/shell';
+import { THEME_PRE_PAINT_SCRIPT } from '@inventory-platform/ui-kit';
 import { QueryProvider } from '@inventory-platform/query';
 import './styles.css';
 
@@ -47,23 +48,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="build-sha" content={BUILD_SHA} />
         <Meta />
         <Links />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  var theme = localStorage.getItem('theme');
-                  if (theme) {
-                    document.documentElement.setAttribute('data-theme', theme);
-                  } else {
-                    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                    document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
-                  }
-                } catch (e) {}
-              })();
-            `,
-          }}
-        />
+        <script dangerouslySetInnerHTML={{ __html: THEME_PRE_PAINT_SCRIPT }} />
       </head>
       <body>
         <QueryProvider>

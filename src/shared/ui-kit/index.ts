@@ -1,4 +1,10 @@
-export { ThemeProvider, ThemeToggle } from './theme';
+export {
+  ThemeProvider,
+  ThemeMenu,
+  useTheme,
+  THEME_PRE_PAINT_SCRIPT,
+  type ThemeMenuProps,
+} from './theme';
 export { Box, Stack, Inline, Text } from './layout';
 export { Button, Input, Textarea, Select, Checkbox, FormField } from './forms';
 export { CenteredLoader, Badge, Tag, Alert, Toast } from './feedback';
