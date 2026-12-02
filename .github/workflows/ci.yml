@@ -1,9 +1,7 @@
 name: CI
 
+# Pushes to main are checked by release.yml before deploying.
 on:
-  push:
-    branches:
-      - main
   pull_request:
 
 permissions:

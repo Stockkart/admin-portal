@@ -13,10 +13,10 @@ TanStack Query, Zustand and Vitest. It talks to the StockKart API and has no ser
 
 ## Environment variables
 
-| Variable         | Purpose                                                                                                          |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `VITE_API_URL`   | API base, including the `/api/v1` prefix. Defaults to `http://localhost:8080/api/v1`.                            |
-| `VITE_BUILD_SHA` | Commit shown in `<meta name="build-sha">` so the live build can be checked. Defaults to `local`. Set by Netlify. |
+| Variable         | Purpose                                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `VITE_API_URL`   | API base, including the `/api/v1` prefix. Defaults to `http://localhost:8080/api/v1`.                               |
+| `VITE_BUILD_SHA` | Commit shown in `<meta name="build-sha">` so the live build can be checked. Defaults to `local`. Set by the deploy. |
 
 Copy `.env.example` to `.env` for local development. Both are read at build time.
 
@@ -73,19 +73,38 @@ Rules carried over:
 - Feature code uses ui-kit primitives rather than native HTML tags, and CSS modules live only in
   the ui-kit (enforced by eslint).
 
-## Deploying on Netlify
+## Deploying on Cloudflare
 
-`netlify.toml` at the repo root holds the build settings:
+The app is hosted on Cloudflare Workers as a static-assets Worker named `stockkart-admin`
+(`wrangler.jsonc` at the repo root): Cloudflare serves `build/client` and answers every other
+path with `index.html`, so the client router takes over. Response headers (immutable `/assets/*`,
+`noindex`, `X-Frame-Options`) are in `public/_headers`. Static asset requests are free on the
+Workers Free plan.
 
-- Base directory: empty (the repo root)
-- Build command: `VITE_BUILD_SHA=$COMMIT_REF pnpm build`
-- Publish directory: `build/client`
-- Every path falls back to `/index.html` so the client router handles it
+Every push to `main` runs `.github/workflows/release.yml`: typecheck, lint and test, then
+`scripts/deploy/cloudflare-deploy.sh` builds with `VITE_BUILD_SHA=<commit>` and runs
+`wrangler deploy`, and `scripts/deploy/verify-frontend.sh` waits until the site serves that
+commit's `<meta name="build-sha">`. There is no staging and no approval step: merging is the
+ship decision. The run summary shows the previous commit; to roll back, run **Release** manually
+on `main` with `sha` set to it.
 
-In the Netlify site settings, set `VITE_API_URL` to the API base for that environment. Then set
-the API's `ADMIN_CLIENT_URL` to the site origin.
+GitHub settings the workflow reads:
+
+| Where                    | Name                    | Value                                                              |
+| ------------------------ | ----------------------- | ------------------------------------------------------------------ |
+| Repository variable      | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account id (Workers & Pages page)                       |
+| Environment `production` | `CLOUDFLARE_API_TOKEN`  | Secret. API token from the "Edit Cloudflare Workers" template      |
+| Environment `production` | `WEB_URL`               | Public URL, e.g. `https://stockkart-admin.<subdomain>.workers.dev` |
+| Environment `production` | `VITE_API_URL`          | API base including `/api/v1`                                       |
+
+Set the `production` environment's deployment branches to `main` only. The API must allow the
+site's origin: set its `ADMIN_CLIENT_URL` to `WEB_URL`.
+
+To deploy from a laptop: `pnpm install`, then with `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
+and `VITE_API_URL` exported, `scripts/deploy/cloudflare-deploy.sh $(git rev-parse HEAD)`
+(needs Node.js 22 or newer for Wrangler).
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests:
-`pnpm install --frozen-lockfile`, typecheck, lint, test and build.
+`.github/workflows/ci.yml` runs on pull requests: `pnpm install --frozen-lockfile`, typecheck,
+lint, test and build. Pushes to `main` are checked by `release.yml` before deploying.
