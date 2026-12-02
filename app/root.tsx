@@ -17,8 +17,8 @@ export const meta: MetaFunction = () => [
   { name: 'robots', content: 'noindex, nofollow' },
 ];
 
-// Set by the Netlify build (VITE_BUILD_SHA=$COMMIT_REF, netlify.toml) so the live
-// commit can be checked; 'local' for dev builds. Rendered in Layout.
+// Set by the deploy script (VITE_BUILD_SHA=<commit>, scripts/deploy/cloudflare-deploy.sh) so
+// the live commit can be checked; 'local' for dev builds. Rendered in Layout.
 const BUILD_SHA = import.meta.env.VITE_BUILD_SHA || 'local';
 
 export const links: LinksFunction = () => [
