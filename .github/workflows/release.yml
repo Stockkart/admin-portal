@@ -89,6 +89,15 @@ jobs:
             printf '::error::missing %s\n' "${missing[@]}"
             exit 1
           fi
+          # A Cloudflare account id is 32 hex characters. Anything else (a pasted newline, a
+          # non-breaking space, a zero-width character) makes wrangler fail after the build with
+          # "Invalid account ID"; show every byte received so the stray one can be found.
+          if [[ ! "$CLOUDFLARE_ACCOUNT_ID" =~ ^[0-9a-f]{32}$ ]]; then
+            echo "::error::CLOUDFLARE_ACCOUNT_ID must be 32 hex characters; got ${#CLOUDFLARE_ACCOUNT_ID} characters. Bytes received:"
+            printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | od -An -c
+            echo "Check both the repository variable and any copy in the 'production' environment (the environment copy wins)."
+            exit 1
+          fi
 
       - name: Checkout source at ${{ env.TARGET_SHA }}
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
