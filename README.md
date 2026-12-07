@@ -41,6 +41,7 @@ pnpm preview        # serve the production build on http://localhost:4500
 app/                  React Router app: root.tsx, routes.ts, styles.css
 src/admin/            admin sign-in, password flows, admin users, layout and session guard
 src/plan-admin/       plan tools: MIS, referrals, vouchers, campaigns, catalogue
+src/audit/            read-only audit pages: shops, transactions, wallet, users, with CSV export
 src/shared/           code shared with the shop app (see below)
   ui-kit/             design system components, tokens and CSS modules
   api-client/         axios client, ApiError
