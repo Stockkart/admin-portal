@@ -9,13 +9,10 @@ type DatedFilters = Pick<AuditTransactionsFilters | AuditWalletFilters, 'from' |
  * `stockkart-<list>-<YYYYMMDD>.csv` with today's IST day. `getBlob` returns no headers, so the
  * name is made here.
  */
-export function csvFileName(
-  list: AuditList,
-  filters: Partial<DatedFilters>,
-  today: string,
-): string {
-  if ((list === 'transactions' || list === 'wallet') && filters.from && filters.to) {
-    return `stockkart-${list}-${filters.from}_${filters.to}.csv`;
+export function csvFileName(list: AuditList, filters: object, today: string): string {
+  const { from, to } = filters as Partial<DatedFilters>;
+  if ((list === 'transactions' || list === 'wallet') && from && to) {
+    return `stockkart-${list}-${from}_${to}.csv`;
   }
   return `stockkart-${list}-${today.replaceAll('-', '')}.csv`;
 }

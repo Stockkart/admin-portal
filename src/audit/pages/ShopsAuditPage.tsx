@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
   Alert,
@@ -40,6 +40,8 @@ import { auditApi } from '../api/audit.api';
 import { parseShopsFilters, toShopsSearchParams } from '../filters';
 import { useAuditShopsQuery } from '../queries/hooks';
 import { csvFileName, downloadCsv } from '../ui/downloadCsv';
+import { PhoneLink } from '../ui/PhoneLink';
+import { useDebouncedSearch } from '../ui/useDebouncedSearch';
 
 const STATUS_LABELS: Record<ShopDisplayStatus, string> = {
   TRIAL: 'Trial',
@@ -146,24 +148,6 @@ function clean(value: string | null): string | null {
   return trimmed ? trimmed : null;
 }
 
-function PhoneLink({ phone, role }: { phone: string; role: string }) {
-  return (
-    <Inline gap="xs">
-      <Text
-        as="a"
-        variant="caption"
-        href={`tel:${phone}`}
-        onClick={(event: MouseEvent) => event.stopPropagation()}
-      >
-        {phone}
-      </Text>
-      <Text variant="caption" color="secondary">
-        ({role})
-      </Text>
-    </Inline>
-  );
-}
-
 function ContactCell({ shop }: { shop: AuditShopRow }) {
   const shopPhone = clean(shop.shopPhone);
   const ownerPhone = clean(shop.ownerPhone);
@@ -218,6 +202,10 @@ export function ShopsAuditPage() {
   const change = (patch: Partial<AuditShopsFilters>) =>
     setSearchParams(toShopsSearchParams({ ...filters, ...patch, page: 0 }));
 
+  const search = useDebouncedSearch(filters.q, (q) =>
+    setSearchParams(toShopsSearchParams({ ...filters, q, page: 0 }), { replace: true }),
+  );
+
   const onTile = (tile: Tile) => {
     if (!tile.patch) return;
     if (tile.isActive(filters)) {
@@ -243,7 +231,7 @@ export function ShopsAuditPage() {
     setExportError(null);
     try {
       const blob = await auditApi.exportShops(filters);
-      downloadCsv(blob, csvFileName('shops', {}, todayIst()));
+      downloadCsv(blob, csvFileName('shops', filters, todayIst()));
     } catch (error) {
       setExportError(adminErrorMessage(error, 'Could not export the shops.'));
     } finally {
@@ -270,19 +258,24 @@ export function ShopsAuditPage() {
 
       {data ? (
         <Inline gap="sm" flexWrap>
-          {TILES.map((tile) => (
-            <Button
-              key={tile.label}
-              type="button"
-              size="sm"
-              variant={tile.isActive(filters) ? 'solid' : 'outline'}
-              aria-pressed={tile.patch ? tile.isActive(filters) : undefined}
-              disabled={!tile.patch}
-              onClick={() => onTile(tile)}
-            >
-              {tile.label} {tile.count(data.summary)}
-            </Button>
-          ))}
+          {TILES.map((tile) =>
+            tile.patch ? (
+              <Button
+                key={tile.label}
+                type="button"
+                size="sm"
+                variant={tile.isActive(filters) ? 'solid' : 'outline'}
+                aria-pressed={tile.isActive(filters)}
+                onClick={() => onTile(tile)}
+              >
+                {tile.label} {tile.count(data.summary)}
+              </Button>
+            ) : (
+              <Text key={tile.label} variant="caption" color="secondary">
+                {tile.label} {tile.count(data.summary)}
+              </Text>
+            ),
+          )}
         </Inline>
       ) : null}
 
@@ -292,8 +285,8 @@ export function ShopsAuditPage() {
             <Input
               aria-label="Search shops"
               placeholder="Name, phone or shop id"
-              value={filters.q}
-              onChange={(event) => change({ q: event.target.value })}
+              value={search.value}
+              onChange={(event) => search.onChange(event.target.value)}
             />
             <Select
               aria-label="Status"

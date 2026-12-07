@@ -4,3 +4,4 @@ export { Textarea } from './Textarea';
 export { Select } from './Select';
 export { Checkbox } from './Label';
 export { FormField } from './FormField';
+export { IconButton, type IconButtonProps } from './IconButton';
