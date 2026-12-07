@@ -37,6 +37,7 @@ import { csvFileName, downloadCsv } from '../ui/downloadCsv';
 import { ExportCsvButton } from '../ui/ExportCsvButton';
 import { WALLET_SOURCE_LABELS } from '../ui/labels';
 import { todayIst } from '../ui/todayIst';
+import { ShopPicker } from '../ui/ShopPicker';
 import { useDebouncedSearch } from '../ui/useDebouncedSearch';
 
 const SOURCE_OPTIONS = [
@@ -159,6 +160,12 @@ export function WalletAuditPage() {
                 value={search.value}
                 onChange={(event) => search.onChange(event.target.value)}
               />
+              <Inline gap="xs">
+                <Text variant="caption" color="secondary">
+                  Shop
+                </Text>
+                <ShopPicker onSelect={(shop) => change({ shopId: shop.shopId })} />
+              </Inline>
             </Inline>
             {filters.shopId ? (
               <Inline gap="sm">

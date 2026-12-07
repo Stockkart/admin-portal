@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
@@ -10,12 +10,14 @@ import type {
 import { WalletAuditPage } from './WalletAuditPage';
 
 const queryMock = vi.fn();
+const shopsMock = vi.fn();
 const exportWallet = vi.fn();
 const downloadCsv = vi.fn();
 
 vi.mock('@inventory-platform/api-client', () => ({ isApiError: () => false }));
 vi.mock('../queries/hooks', () => ({
   useAuditWalletQuery: (f: unknown) => queryMock(f),
+  useAuditShopsQuery: (f: unknown, o: unknown) => shopsMock(f, o),
 }));
 vi.mock('../api/audit.api', () => ({
   auditApi: { exportWallet: (f: unknown) => exportWallet(f) },
@@ -95,6 +97,15 @@ function mockData(data: AuditWalletPageResponse) {
 }
 
 beforeEach(() => {
+  shopsMock.mockReturnValue({
+    data: {
+      entries: [
+        { shopId: 's1', shopName: 'Kuber Pharma', shopState: 'GJ', shopPhone: '9800000001' },
+      ],
+    },
+    isFetching: false,
+    isError: false,
+  });
   mockData(page([row()]));
 });
 afterEach(() => {
@@ -196,5 +207,27 @@ describe('WalletAuditPage', () => {
     });
     renderPage();
     expect(screen.getByText('Export includes the first 5,000 rows')).toBeInTheDocument();
+  });
+
+  it('picking a shop in the picker writes shopId, keeps the other filters and shows the chip', () => {
+    vi.useFakeTimers();
+    try {
+      renderPage('/wallet?source=CLAWBACK');
+      expect(screen.queryByRole('button', { name: 'Clear shop' })).toBeNull();
+      fireEvent.change(screen.getByRole('combobox', { name: 'Find a shop' }), {
+        target: { value: 'kub' },
+      });
+      act(() => {
+        vi.advanceTimersByTime(400);
+      });
+      fireEvent.click(screen.getByRole('option', { name: /Kuber Pharma/ }));
+      const search = screen.getByTestId('url').textContent ?? '';
+      expect(search).toContain('shopId=s1');
+      expect(search).toContain('source=CLAWBACK');
+      expect(search).not.toContain('page=');
+      expect(screen.getByRole('button', { name: 'Clear shop' })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

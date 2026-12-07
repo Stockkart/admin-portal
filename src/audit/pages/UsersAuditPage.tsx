@@ -40,6 +40,7 @@ import { ExportCsvButton } from '../ui/ExportCsvButton';
 import { membershipDetail } from '../ui/membershipText';
 import { PhoneLink } from '../ui/PhoneLink';
 import { todayIst } from '../ui/todayIst';
+import { ShopPicker } from '../ui/ShopPicker';
 import { useDebouncedSearch } from '../ui/useDebouncedSearch';
 
 const ROLE_OPTIONS: { value: '' | AuditUserRole; label: string }[] = [
@@ -296,6 +297,12 @@ export function UsersAuditPage() {
                 checked={filters.multiShop === true}
                 onChange={(event) => change({ multiShop: event.target.checked ? true : null })}
               />
+              <Inline gap="xs">
+                <Text variant="caption" color="secondary">
+                  Shop
+                </Text>
+                <ShopPicker onSelect={(shop) => change({ shopId: shop.shopId })} />
+              </Inline>
             </Inline>
             {filters.shopId ? (
               <Inline gap="sm">

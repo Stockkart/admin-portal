@@ -45,6 +45,7 @@ import { ExportCsvButton } from '../ui/ExportCsvButton';
 import { KIND_LABELS, ORDER_STATUS_LABELS, ORDER_STATUS_VARIANTS } from '../ui/labels';
 import { money } from '../ui/money';
 import { todayIst } from '../ui/todayIst';
+import { ShopPicker } from '../ui/ShopPicker';
 import { useDebouncedSearch } from '../ui/useDebouncedSearch';
 
 const DATE_BY_OPTIONS = [
@@ -313,6 +314,12 @@ export function TransactionsAuditPage() {
                 value={search.value}
                 onChange={(event) => search.onChange(event.target.value)}
               />
+              <Inline gap="xs">
+                <Text variant="caption" color="secondary">
+                  Shop
+                </Text>
+                <ShopPicker onSelect={(shop) => change({ shopId: shop.shopId })} />
+              </Inline>
             </Inline>
             {filters.shopId ? (
               <Inline gap="sm">

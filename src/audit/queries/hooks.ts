@@ -8,11 +8,12 @@ import type {
 import { auditApi } from '../api/audit.api';
 import { auditKeys } from './keys';
 
-export function useAuditShopsQuery(filters: AuditShopsFilters) {
+export function useAuditShopsQuery(filters: AuditShopsFilters, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: auditKeys.shops(filters),
     queryFn: () => auditApi.listShops(filters),
     placeholderData: keepPreviousData,
+    enabled: options?.enabled ?? true,
   });
 }
 
