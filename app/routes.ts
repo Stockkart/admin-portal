@@ -15,6 +15,7 @@ export default [
     route('admins', `${ADMIN}/admins.tsx`),
     route('mis', `${PLAN}/platform-admin-mis.tsx`),
     route('shops', `${AUDIT}/audit-shops.tsx`),
+    route('transactions', `${AUDIT}/audit-transactions.tsx`),
     route('referrals', `${PLAN}/platform-admin-referrals.tsx`),
     route('vouchers', `${PLAN}/platform-admin-vouchers.tsx`),
     route('campaigns', `${PLAN}/platform-admin-campaigns.tsx`),

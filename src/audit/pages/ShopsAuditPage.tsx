@@ -41,6 +41,7 @@ import { parseShopsFilters, toShopsSearchParams } from '../filters';
 import { useAuditShopsQuery } from '../queries/hooks';
 import { csvFileName, downloadCsv } from '../ui/downloadCsv';
 import { PhoneLink } from '../ui/PhoneLink';
+import { todayIst } from '../ui/todayIst';
 import { useDebouncedSearch } from '../ui/useDebouncedSearch';
 
 const STATUS_LABELS: Record<ShopDisplayStatus, string> = {
@@ -137,11 +138,6 @@ const TILES: Tile[] = [
     isActive: () => false,
   },
 ];
-
-/** Today's IST day as YYYY-MM-DD, for the CSV file name. */
-function todayIst(): string {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-}
 
 function clean(value: string | null): string | null {
   const trimmed = value?.trim();
