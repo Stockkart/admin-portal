@@ -26,8 +26,6 @@ type TextOwnProps = {
   align?: 'left' | 'center' | 'right';
   truncate?: boolean;
   className?: string;
-  /** Only for `as="a"`. */
-  href?: string;
 };
 
 export type TextProps = TextOwnProps & Omit<ComponentPropsWithoutRef<'span'>, keyof TextOwnProps>;
