@@ -24,6 +24,7 @@ export {
 } from './data-display';
 export {
   PaginationBar,
+  SegmentedControl,
   PageHeader,
   ConfirmDialog,
   AppShell,
