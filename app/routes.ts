@@ -17,6 +17,8 @@ export default [
     route('shops', `${AUDIT}/audit-shops.tsx`),
     route('transactions', `${AUDIT}/audit-transactions.tsx`),
     route('wallet', `${AUDIT}/audit-wallet.tsx`),
+    route('users', `${AUDIT}/audit-users.tsx`),
+    route('users/:userId', `${AUDIT}/audit-user-detail.tsx`),
     route('referrals', `${PLAN}/platform-admin-referrals.tsx`),
     route('vouchers', `${PLAN}/platform-admin-vouchers.tsx`),
     route('campaigns', `${PLAN}/platform-admin-campaigns.tsx`),

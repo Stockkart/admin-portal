@@ -34,6 +34,7 @@ import { auditApi } from '../api/audit.api';
 import { parseWalletFilters, toWalletSearchParams } from '../filters';
 import { useAuditWalletQuery } from '../queries/hooks';
 import { csvFileName, downloadCsv } from '../ui/downloadCsv';
+import { isPlainLeftClick } from '../ui/isPlainLeftClick';
 import { todayIst } from '../ui/todayIst';
 import { useDebouncedSearch } from '../ui/useDebouncedSearch';
 
@@ -74,11 +75,6 @@ function TotalsLine({ totals }: { totals: AuditWalletTotals }) {
       </Text>
     </Stack>
   );
-}
-
-/** Only a plain left-click is taken over; ctrl/cmd/shift/middle-click keep the browser's link behaviour. */
-function isPlainLeftClick(event: MouseEvent): boolean {
-  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 }
 
 function LinkedCell({ row }: { row: AuditWalletRow }) {

@@ -7,6 +7,7 @@ import {
   Receipt,
   Store,
   TrendingUp,
+  UserCog,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -24,6 +25,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { path: ADMIN_PATHS.shops, label: 'Shops', icon: Store },
   { path: ADMIN_PATHS.transactions, label: 'Transactions', icon: ArrowLeftRight },
   { path: ADMIN_PATHS.wallet, label: 'Wallet', icon: Wallet },
+  { path: ADMIN_PATHS.users, label: 'Users', icon: UserCog },
   { path: ADMIN_PATHS.referrals, label: 'Referral operations', icon: Handshake },
   { path: ADMIN_PATHS.vouchers, label: 'Vouchers', icon: Receipt },
   { path: ADMIN_PATHS.campaigns, label: 'Sale campaigns', icon: Megaphone },

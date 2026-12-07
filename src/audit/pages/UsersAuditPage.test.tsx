@@ -1,0 +1,181 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type {
+  AuditMembershipRow,
+  AuditUserRow,
+  AuditUsersPageResponse,
+} from '@inventory-platform/audit/types';
+import { UsersAuditPage } from './UsersAuditPage';
+
+const queryMock = vi.fn();
+
+vi.mock('@inventory-platform/api-client', () => ({ isApiError: () => false }));
+vi.mock('../queries/hooks', () => ({ useAuditUsersQuery: (f: unknown) => queryMock(f) }));
+vi.mock('../api/audit.api', () => ({ auditApi: { exportUsers: vi.fn() } }));
+
+function membership(over: Partial<AuditMembershipRow> = {}): AuditMembershipRow {
+  return {
+    shopId: 's1',
+    shopName: 'Kuber Pharma',
+    shopState: 'GJ',
+    role: 'OWNER',
+    relationship: 'OWNER',
+    active: true,
+    joinedAt: '2026-09-02T05:00:00Z',
+    endedAt: null,
+    hrDesignation: null,
+    hrEmployeeCode: null,
+    customPermissions: false,
+    ...over,
+  };
+}
+
+function user(over: Partial<AuditUserRow> = {}): AuditUserRow {
+  return {
+    userId: 'u1',
+    name: 'Ravi Kumar',
+    phone: '9800000012',
+    email: 'ravi@example.com',
+    active: true,
+    inviteAccepted: true,
+    createdAt: '2026-09-02T05:00:00Z',
+    lastTokenIssuedAt: null,
+    legacyOnly: false,
+    shops: [membership()],
+    ...over,
+  };
+}
+
+function page(entries: AuditUserRow[]): AuditUsersPageResponse {
+  return {
+    entries,
+    page: 0,
+    size: 25,
+    totalItems: entries.length,
+    totalPages: 1,
+    summary: {
+      totalUsers: 112,
+      active: 104,
+      inactive: 8,
+      byRole: { OWNER: 38, ADMIN: 1, MANAGER: 9, CASHIER: 41, WORKER: 20, SUPER_USER: 2 },
+      owners: 38,
+      multiShopUsers: 3,
+      usersWithoutShop: 2,
+      pendingInvites: 4,
+    },
+  };
+}
+
+function Probe() {
+  const location = useLocation();
+  return <output data-testid="url">{location.search}</output>;
+}
+
+function renderPage(url = '/users') {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <UsersAuditPage />
+      <Probe />
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  queryMock.mockReturnValue({ data: page([user()]), isLoading: false, isError: false });
+});
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe('UsersAuditPage', () => {
+  it('superUserTileShown', () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /^Super users 2/ }));
+    expect(screen.getByTestId('url').textContent).toBe('?role=SUPER_USER');
+    fireEvent.click(screen.getByRole('button', { name: /^Super users 2/ }));
+    expect(screen.getByTestId('url').textContent).toBe('');
+  });
+
+  it('noShopTileSetsMembershipNone', () => {
+    renderPage('/users?page=2');
+    fireEvent.click(screen.getByRole('button', { name: /^No shop 2/ }));
+    expect(screen.getByTestId('url').textContent).toBe('?membership=NONE');
+  });
+
+  it('endedMembershipMarkedLeft', () => {
+    queryMock.mockReturnValue({
+      data: page([
+        user({
+          shops: [
+            membership(),
+            membership({
+              shopId: 's2',
+              shopName: 'Sports King',
+              role: 'WORKER',
+              relationship: 'INVITED',
+              active: false,
+              endedAt: '2026-11-20T05:00:00Z',
+            }),
+          ],
+        }),
+      ]),
+      isLoading: false,
+      isError: false,
+    });
+    renderPage();
+    expect(screen.getByText(/left 20 Nov 2026/)).toBeInTheDocument();
+  });
+
+  it('shopsCellOmitsMissingParts', () => {
+    queryMock.mockReturnValue({
+      data: page([
+        user({
+          shops: [
+            membership({ role: 'CASHIER', hrDesignation: 'Pharmacist', hrEmployeeCode: 'EMP-004' }),
+            membership({ shopId: 's2', shopName: 'B Shop', role: 'WORKER', hrEmployeeCode: 'E9' }),
+            membership({
+              shopId: 's3',
+              shopName: 'C Shop',
+              role: 'MANAGER',
+              hrDesignation: 'Lead',
+            }),
+            membership({ shopId: 's4', shopName: 'D Shop', role: 'ADMIN' }),
+          ],
+        }),
+      ]),
+      isLoading: false,
+      isError: false,
+    });
+    renderPage();
+    expect(screen.getByText('(CASHIER · Pharmacist, EMP-004)')).toBeInTheDocument();
+    expect(screen.getByText('(WORKER · E9)')).toBeInTheDocument();
+    expect(screen.getByText('(MANAGER · Lead)')).toBeInTheDocument();
+    expect(screen.getByText('(ADMIN)')).toBeInTheDocument();
+  });
+
+  it('showsLegacyBadgeAndDashForNoSignIn', () => {
+    queryMock.mockReturnValue({
+      data: page([user({ legacyOnly: true })]),
+      isLoading: false,
+      isError: false,
+    });
+    renderPage();
+    expect(screen.getByText('legacy')).toBeInTheDocument();
+    expect(screen.getByText('Last sign-in (recent only)')).toBeInTheDocument();
+  });
+
+  it('shopChipClearsShopFilter', () => {
+    renderPage('/users?shopId=s1');
+    expect(screen.getByText(/Only Kuber Pharma/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear shop' }));
+    expect(screen.getByTestId('url').textContent).toBe('');
+  });
+
+  it('shopNameLinksToShopDetail', () => {
+    renderPage();
+    expect(screen.getByRole('link', { name: 'Kuber Pharma' })).toHaveAttribute('href', '/shops/s1');
+  });
+});
