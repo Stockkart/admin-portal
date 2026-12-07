@@ -6,7 +6,7 @@ export {
   type ThemeMenuProps,
 } from './theme';
 export { Box, Stack, Inline, Text } from './layout';
-export { Button, Input, Textarea, Select, Checkbox, FormField } from './forms';
+export { Button, IconButton, Input, Textarea, Select, Checkbox, FormField } from './forms';
 export { CenteredLoader, Badge, Tag, Alert, Toast } from './feedback';
 export { Modal, ReasonDialog } from './overlay';
 export {
@@ -24,6 +24,7 @@ export {
 } from './data-display';
 export {
   PaginationBar,
+  SegmentedControl,
   PageHeader,
   ConfirmDialog,
   AppShell,

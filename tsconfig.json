@@ -41,7 +41,8 @@
       "@inventory-platform/session": ["./src/shared/session/index.ts"],
       "@inventory-platform/shell": ["./src/shared/shell/index.ts"],
       "@inventory-platform/admin/types": ["./src/admin/model/index.ts"],
-      "@inventory-platform/plan/types": ["./src/plan-admin/model/index.ts"]
+      "@inventory-platform/plan/types": ["./src/plan-admin/model/index.ts"],
+      "@inventory-platform/audit/types": ["./src/audit/model/index.ts"]
     }
   }
 }

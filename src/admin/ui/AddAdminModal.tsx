@@ -3,6 +3,7 @@ import { Alert, Button, FormField, Input, Modal, Stack } from '@inventory-platfo
 import type { AdminPasswordIssued } from '@inventory-platform/admin/types';
 import { adminErrorMessage, toCreateAdminRequest } from '../forms/adminForms';
 import { useCreateAdminMutation } from '../queries/hooks';
+import { EmailInput } from './EmailInput';
 
 export interface AddAdminModalProps {
   open: boolean;
@@ -49,11 +50,10 @@ export function AddAdminModal({ open, onClose, onCreated }: AddAdminModalProps) 
             required
             hint="They sign in with this email and a temporary password you share."
           >
-            <Input
+            <EmailInput
               id="new-admin-email"
-              type="email"
               value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              onChange={(email) => setForm({ ...form, email })}
               disabled={busy}
             />
           </FormField>

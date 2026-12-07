@@ -2,6 +2,7 @@ import { index, layout, route, type RouteConfig } from '@react-router/dev/routes
 
 /** Paths from `app/` to the feature folders under `src/`. */
 const ADMIN = '../src/admin/routes';
+const AUDIT = '../src/audit/routes';
 const PLAN = '../src/plan-admin/routes';
 
 /** Sign-in pages sit outside the admin layout; every tool sits inside it. */
@@ -13,6 +14,12 @@ export default [
     index(`${ADMIN}/home.tsx`),
     route('admins', `${ADMIN}/admins.tsx`),
     route('mis', `${PLAN}/platform-admin-mis.tsx`),
+    route('shops', `${AUDIT}/audit-shops.tsx`),
+    route('shops/:shopId', `${AUDIT}/audit-shop-detail.tsx`),
+    route('transactions', `${AUDIT}/audit-transactions.tsx`),
+    route('wallet', `${AUDIT}/audit-wallet.tsx`),
+    route('users', `${AUDIT}/audit-users.tsx`),
+    route('users/:userId', `${AUDIT}/audit-user-detail.tsx`),
     route('referrals', `${PLAN}/platform-admin-referrals.tsx`),
     route('vouchers', `${PLAN}/platform-admin-vouchers.tsx`),
     route('campaigns', `${PLAN}/platform-admin-campaigns.tsx`),

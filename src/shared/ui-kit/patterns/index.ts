@@ -1,5 +1,10 @@
 export { PaginationBar, PageHeader, ConfirmDialog } from './PaginationBar';
 export {
+  SegmentedControl,
+  type SegmentedControlProps,
+  type SegmentedOption,
+} from './SegmentedControl';
+export {
   AppShell,
   navItemClassName,
   navItemIconClassName,

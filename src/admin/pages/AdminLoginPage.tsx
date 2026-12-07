@@ -16,6 +16,7 @@ import { adminErrorMessage, toLoginRequest } from '../forms/adminForms';
 import { useAdminLoginMutation } from '../queries/hooks';
 import { ADMIN_PATHS } from '../session/adminGuard';
 import { useAdminSession } from '../session/useAdminSession';
+import { EmailInput } from '../ui/EmailInput';
 
 export function AdminLoginPage() {
   const navigate = useNavigate();
@@ -65,12 +66,11 @@ export function AdminLoginPage() {
 
               <Box className={journeyChrome.authForm}>
                 <FormField label="Email" htmlFor="admin-email">
-                  <Input
+                  <EmailInput
                     id="admin-email"
-                    type="email"
                     autoComplete="username"
                     value={form.email}
-                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    onChange={(email) => setForm({ ...form, email })}
                     disabled={login.isPending}
                   />
                 </FormField>

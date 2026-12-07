@@ -21,4 +21,5 @@ export const workspaceAliases: Record<string, string> = {
   '@inventory-platform/shell': shared('shell/index.ts'),
   '@inventory-platform/admin/types': path.resolve(root, 'src/admin/model/index.ts'),
   '@inventory-platform/plan/types': path.resolve(root, 'src/plan-admin/model/index.ts'),
+  '@inventory-platform/audit/types': path.resolve(root, 'src/audit/model/index.ts'),
 };

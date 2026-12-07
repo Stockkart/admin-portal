@@ -1,5 +1,16 @@
 import type { LucideIcon } from 'lucide-react';
-import { Handshake, Megaphone, Package, Receipt, TrendingUp, Users } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  Handshake,
+  Megaphone,
+  Package,
+  Receipt,
+  Store,
+  TrendingUp,
+  UserCog,
+  Users,
+  Wallet,
+} from 'lucide-react';
 import { ADMIN_PATHS } from './session/adminGuard';
 
 export interface AdminNavItem {
@@ -11,6 +22,10 @@ export interface AdminNavItem {
 /** The admin app's sidebar; routes are declared in app/routes.ts. */
 export const ADMIN_NAV: AdminNavItem[] = [
   { path: ADMIN_PATHS.mis, label: 'Revenue MIS', icon: TrendingUp },
+  { path: ADMIN_PATHS.shops, label: 'Shops', icon: Store },
+  { path: ADMIN_PATHS.transactions, label: 'Transactions', icon: ArrowLeftRight },
+  { path: ADMIN_PATHS.wallet, label: 'Wallet', icon: Wallet },
+  { path: ADMIN_PATHS.users, label: 'Users', icon: UserCog },
   { path: ADMIN_PATHS.referrals, label: 'Referral operations', icon: Handshake },
   { path: ADMIN_PATHS.vouchers, label: 'Vouchers', icon: Receipt },
   { path: ADMIN_PATHS.campaigns, label: 'Sale campaigns', icon: Megaphone },
