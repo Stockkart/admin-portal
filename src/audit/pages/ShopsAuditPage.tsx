@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   Alert,
   Badge,
@@ -185,6 +185,7 @@ function DaysLeft({ days }: { days: number | null }) {
 
 export function ShopsAuditPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = parseShopsFilters(searchParams);
   const [exporting, setExporting] = useState(false);
@@ -235,7 +236,11 @@ export function ShopsAuditPage() {
     }
   };
 
-  const open = (shopId: string) => navigate(`${ADMIN_PATHS.shops}/${encodeURIComponent(shopId)}`);
+  /** The detail page offers a way back to this exact list. */
+  const open = (shopId: string) =>
+    navigate(`${ADMIN_PATHS.shops}/${encodeURIComponent(shopId)}`, {
+      state: { fromSearch: location.search },
+    });
   const onRowKey = (event: KeyboardEvent, shopId: string) => {
     if (event.key === 'Enter' && event.target === event.currentTarget) open(shopId);
   };
