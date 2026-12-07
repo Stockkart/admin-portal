@@ -6,8 +6,14 @@ import { EmailInput } from './EmailInput';
 
 afterEach(cleanup);
 
-function Harness({ onValue }: { onValue: (value: string) => void }) {
-  const [value, setValue] = useState('');
+function Harness({
+  onValue,
+  initial = '',
+}: {
+  onValue: (value: string) => void;
+  initial?: string;
+}) {
+  const [value, setValue] = useState(initial);
   return (
     <EmailInput
       id="e"
@@ -35,9 +41,23 @@ describe('EmailInput', () => {
     const onValue = vi.fn();
     render(<Harness onValue={onValue} />);
     const input = screen.getByLabelText('Email') as HTMLInputElement;
-    fireEvent.paste(input, { clipboardData: { getData: () => 'PASTED@Shop.IN' } });
-    fireEvent.change(input, { target: { value: 'PASTED@Shop.IN' } });
-    expect(input.value).toBe('pasted@shop.in');
+    fireEvent.paste(input);
+    fireEvent.change(input, { target: { value: 'A@B.COM' } });
+    expect(input.value).toBe('a@b.com');
+    expect(onValue).toHaveBeenLastCalledWith('a@b.com');
+  });
+
+  it('keeps the caret in place when a capital typed mid-text is lowercased', () => {
+    render(<Harness onValue={vi.fn()} initial="ab@x.com" />);
+    const input = screen.getByLabelText('Email') as HTMLInputElement;
+    // The user types "C" after "ab": the browser has written the value and moved the caret.
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    setValue?.call(input, 'abC@x.com');
+    input.setSelectionRange(3, 3);
+    fireEvent.change(input);
+    expect(input.value).toBe('abc@x.com');
+    expect(input.selectionStart).toBe(3);
+    expect(input.selectionEnd).toBe(3);
   });
 
   it('shows the hint and sets the email attributes', () => {
@@ -46,7 +66,7 @@ describe('EmailInput', () => {
     const hint = screen.getByText('Emails are always lowercase.');
     expect(hint).toBeTruthy();
     expect(input.getAttribute('aria-describedby')).toContain(hint.id);
-    expect(input.getAttribute('type')).toBe('email');
+    expect(input.getAttribute('type')).toBe('text');
     expect(input.getAttribute('autocapitalize')).toBe('none');
     expect(input.getAttribute('autocorrect')).toBe('off');
     expect(input.getAttribute('spellcheck')).toBe('false');

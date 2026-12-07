@@ -164,7 +164,9 @@ export function WalletAuditPage() {
                 <Text variant="caption" color="secondary">
                   Shop
                 </Text>
-                <ShopPicker onSelect={(shop) => change({ shopId: shop.shopId })} />
+                <ShopPicker
+                  onSelect={(shop) => change({ shopId: shop.shopId, from: null, to: null })}
+                />
               </Inline>
             </Inline>
             {filters.shopId ? (

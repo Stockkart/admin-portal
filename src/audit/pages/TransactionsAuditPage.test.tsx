@@ -297,10 +297,10 @@ describe('TransactionsAuditPage', () => {
     expect(screen.getByText('Export includes the first 5,000 rows')).toBeInTheDocument();
   });
 
-  it('picking a shop in the picker writes shopId, keeps the other filters and shows the chip', () => {
+  it('picking a shop in the picker writes shopId, resets the page, keeps the other filters and shows the chip (whole history)', () => {
     vi.useFakeTimers();
     try {
-      renderPage('/transactions?status=PAID');
+      renderPage('/transactions?page=2&status=PAID');
       expect(screen.queryByRole('button', { name: 'Clear shop' })).toBeNull();
       fireEvent.change(screen.getByRole('combobox', { name: 'Find a shop' }), {
         target: { value: 'kub' },
@@ -313,6 +313,10 @@ describe('TransactionsAuditPage', () => {
       expect(search).toContain('shopId=s1');
       expect(search).toContain('status=PAID');
       expect(search).not.toContain('page=');
+      expect(search).not.toContain('from=');
+      expect(search).not.toContain('to=');
+      expect(screen.getByText(/All dates for/)).toBeTruthy();
+
       expect(screen.getByRole('button', { name: 'Clear shop' })).toBeTruthy();
     } finally {
       vi.useRealTimers();

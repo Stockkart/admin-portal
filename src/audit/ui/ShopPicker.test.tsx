@@ -115,4 +115,43 @@ describe('ShopPicker', () => {
     type('kub');
     expect(screen.getByRole('alert').textContent).toContain('boom');
   });
+
+  it('closes on blur', () => {
+    render(<ShopPicker onSelect={vi.fn()} />);
+    type('kub');
+    fireEvent.blur(screen.getByRole('combobox'));
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('reopens when typing again after Escape', () => {
+    render(<ShopPicker onSelect={vi.fn()} />);
+    type('kub');
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).toBeNull();
+    type('kube');
+    expect(screen.getByRole('listbox')).toBeTruthy();
+  });
+
+  it('does not let Enter pick stale rows kept as placeholder data', () => {
+    const onSelect = vi.fn();
+    queryMock.mockReturnValue(result([shop()], { isPlaceholderData: true }));
+    render(<ShopPicker onSelect={onSelect} />);
+    type('kub');
+    expect(screen.getByText('Searching shops…')).toBeTruthy();
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('keeps the highlight valid when there are no rows and then rows arrive', () => {
+    queryMock.mockReturnValue(result([]));
+    const onSelect = vi.fn();
+    const { rerender } = render(<ShopPicker onSelect={onSelect} />);
+    type('zzz');
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
+    queryMock.mockReturnValue(result([shop()]));
+    rerender(<ShopPicker onSelect={onSelect} />);
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ shopId: 's1' }));
+  });
 });

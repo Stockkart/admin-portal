@@ -47,7 +47,10 @@ export function ShopPicker({ onSelect, disabled }: ShopPickerProps) {
 
   const query = useAuditShopsQuery(filtersFor(committed), { enabled: committed !== '' });
   const rows = query.data?.entries ?? [];
-  const waiting = committed !== typed || (query.isFetching && rows.length === 0);
+  // Old rows kept while a new search loads must not be shown or picked as its results.
+  const waiting =
+    committed !== typed || query.isPlaceholderData || (query.isFetching && rows.length === 0);
+  const current = rows.length === 0 ? -1 : Math.min(Math.max(active, 0), rows.length - 1);
   const showList = open && typed !== '';
 
   const optionId = (index: number) => `${listId}-option-${index}`;
@@ -65,12 +68,12 @@ export function ShopPicker({ onSelect, disabled }: ShopPickerProps) {
     } else if (event.key === 'ArrowDown') {
       event.preventDefault();
       setOpen(true);
-      setActive((index) => Math.min(index + 1, rows.length - 1));
+      setActive(Math.min(current + 1, Math.max(rows.length - 1, 0)));
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      setActive((index) => Math.max(index - 1, 0));
+      setActive(Math.max(current - 1, 0));
     } else if (event.key === 'Enter' && showList) {
-      const shop = rows[active];
+      const shop = rows[current];
       if (shop && !waiting) {
         event.preventDefault();
         choose(shop);
@@ -78,7 +81,7 @@ export function ShopPicker({ onSelect, disabled }: ShopPickerProps) {
     }
   };
 
-  const activeDescendant = showList && !waiting && rows[active] ? optionId(active) : undefined;
+  const activeDescendant = showList && !waiting && rows[current] ? optionId(current) : undefined;
 
   return (
     <Box position="relative">
@@ -139,8 +142,8 @@ export function ShopPicker({ onSelect, disabled }: ShopPickerProps) {
                 key={shop.shopId}
                 id={optionId(index)}
                 role="option"
-                aria-selected={index === active}
-                bg={index === active ? 'muted' : undefined}
+                aria-selected={index === current}
+                bg={index === current ? 'muted' : undefined}
                 px="sm"
                 py="xs"
                 style={{ cursor: 'pointer' }}
