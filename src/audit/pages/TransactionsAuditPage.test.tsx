@@ -94,9 +94,22 @@ function page(
   };
 }
 
+/**
+ * jsdom cannot open a new tab. Added after React's own root listener, so the router still sees the
+ * click first; this only swallows the browser default that the router left alone.
+ */
+function leaveToBrowser(container: HTMLElement) {
+  container.addEventListener('click', (event) => event.preventDefault(), { once: true });
+}
+
 function Probe() {
   const location = useLocation();
-  return <output data-testid="url">{location.search}</output>;
+  return (
+    <>
+      <output data-testid="url">{location.search}</output>
+      <output data-testid="path">{location.pathname}</output>
+    </>
+  );
 }
 
 function renderPage(url = '/transactions') {
@@ -211,6 +224,23 @@ describe('TransactionsAuditPage', () => {
     expect(screen.queryByText('pay_XYZ')).toBeNull();
   });
 
+  it('modifierClickOnShopLinkIsLeftToTheBrowser', () => {
+    const { container } = renderPage();
+    const link = screen.getByRole('link', { name: 'Kuber Pharma' });
+    expect(link.tagName).toBe('A');
+    expect(link).toHaveAttribute('href', '/shops/s1');
+    // The row's own click handler must not run and the app must not navigate: the browser opens a new tab.
+    leaveToBrowser(container);
+    fireEvent.click(link, { metaKey: true });
+    expect(screen.getByTestId('path').textContent).toBe('/transactions');
+    expect(screen.queryByText('pay_XYZ')).toBeNull();
+    leaveToBrowser(container);
+    fireEvent.click(link, { ctrlKey: true });
+    expect(screen.getByTestId('path').textContent).toBe('/transactions');
+    fireEvent.click(link);
+    expect(screen.getByTestId('path').textContent).toBe('/shops/s1');
+  });
+
   it('filterChangeResetsPage', () => {
     renderPage('/transactions?page=2&status=PAID');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Refunded only' }));
@@ -243,5 +273,16 @@ describe('TransactionsAuditPage', () => {
       expect.objectContaining({ status: 'PAID', from: '2026-11-01', to: '2026-11-30' }),
     );
     expect(downloadCsv.mock.calls[0]?.[1]).toBe('stockkart-transactions-2026-11-01_2026-11-30.csv');
+  });
+
+  it('exportCapNoteShownWhenMoreThan5000Rows', () => {
+    const base = page([row()]);
+    queryMock.mockReturnValue({
+      data: { ...base, totalItems: 5001 },
+      isLoading: false,
+      isError: false,
+    });
+    renderPage();
+    expect(screen.getByText('Export includes the first 5,000 rows')).toBeInTheDocument();
   });
 });

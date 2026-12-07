@@ -69,9 +69,23 @@ function page(entries: AuditShopRow[]): AuditShopsPageResponse {
   };
 }
 
+/**
+ * jsdom cannot open a new tab. Added after React's own root listener, so the router still sees the
+ * click first; this only swallows the browser default that the router left alone.
+ */
+function leaveToBrowser(container: HTMLElement) {
+  container.addEventListener('click', (event) => event.preventDefault(), { once: true });
+}
+
 function Probe() {
   const location = useLocation();
-  return <output data-testid="url">{location.search}</output>;
+  return (
+    <>
+      <output data-testid="url">{location.search}</output>
+      <output data-testid="path">{location.pathname}</output>
+      <output data-testid="state">{JSON.stringify(location.state)}</output>
+    </>
+  );
 }
 
 function renderPage(url = '/shops') {
@@ -136,5 +150,43 @@ describe('ShopsAuditPage', () => {
       expect.objectContaining({ status: 'TRIAL', q: 'kub' }),
     );
     expect(String(downloadCsv.mock.calls[0]?.[1])).toMatch(/^stockkart-shops-\d{8}\.csv$/);
+  });
+
+  it('shopNameIsALinkThatCarriesTheListSearch', () => {
+    renderPage('/shops?status=TRIAL');
+    const link = screen.getByRole('link', { name: 'Kuber Pharma' });
+    expect(link).toHaveAttribute('href', '/shops/s1');
+    fireEvent.click(link);
+    expect(screen.getByTestId('path').textContent).toBe('/shops/s1');
+    expect(JSON.parse(screen.getByTestId('state').textContent ?? '')).toEqual({
+      fromSearch: '?status=TRIAL',
+    });
+  });
+
+  it('modifierClickOnShopNameLeavesNavigationToTheBrowser', () => {
+    const { container } = renderPage();
+    leaveToBrowser(container);
+    fireEvent.click(screen.getByRole('link', { name: 'Kuber Pharma' }), { metaKey: true });
+    expect(screen.getByTestId('path').textContent).toBe('/shops');
+  });
+
+  it('rowClickStillOpensTheShopWithTheListSearch', () => {
+    renderPage('/shops?status=TRIAL');
+    fireEvent.click(screen.getByText('Pro').closest('tr') as HTMLElement);
+    expect(screen.getByTestId('path').textContent).toBe('/shops/s1');
+    expect(JSON.parse(screen.getByTestId('state').textContent ?? '')).toEqual({
+      fromSearch: '?status=TRIAL',
+    });
+  });
+
+  it('exportCapNoteShownWhenMoreThan5000Rows', () => {
+    const base = page([row()]);
+    queryMock.mockReturnValue({
+      data: { ...base, totalItems: 5001 },
+      isLoading: false,
+      isError: false,
+    });
+    renderPage();
+    expect(screen.getByText('Export includes the first 5,000 rows')).toBeInTheDocument();
   });
 });

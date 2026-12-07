@@ -198,7 +198,7 @@ describe('ShopDetailPage', () => {
 
     expect(screen.getByRole('link', { name: 'View all in Transactions' })).toHaveAttribute(
       'href',
-      '/transactions?shopId=s1',
+      '/transactions?shopId=s1&dateBy=created',
     );
     expect(screen.getByRole('link', { name: 'View all in Wallet' })).toHaveAttribute(
       'href',
@@ -240,5 +240,83 @@ describe('ShopDetailPage', () => {
       'href',
       '/catalogue',
     );
+  });
+
+  it('ordersUseTheSameKindAndStatusLabelsAsTransactions', () => {
+    transactionsMock.mockReturnValue({
+      data: {
+        ...emptyPage,
+        entries: [
+          {
+            orderId: 'o1',
+            transactionId: null,
+            createdAt: '2026-11-12T05:00:00Z',
+            paidAt: null,
+            shopId: 's1',
+            shopName: 'Kuber Pharma',
+            kind: 'ADD_ON_ONLY',
+            planName: null,
+            itemSummary: 'OCR pack',
+            amount: 500,
+            refundedAmount: 0,
+            netAmount: 500,
+            status: 'PAYMENT_PENDING',
+          },
+        ],
+        totalItems: 1,
+        totalPages: 1,
+        totals: {},
+      },
+      isLoading: false,
+    });
+    renderPage();
+    const orders = screen.getByRole('region', { name: 'Orders' });
+    expect(within(orders).getByText('Add-on only')).toBeInTheDocument();
+    expect(within(orders).getByText('Payment pending')).toBeInTheDocument();
+    expect(within(orders).queryByText('ADD_ON_ONLY')).toBeNull();
+    expect(within(orders).queryByText('PAYMENT_PENDING')).toBeNull();
+  });
+
+  it('endedMembershipShowsLeftDate', () => {
+    usersMock.mockReturnValue({
+      data: {
+        ...emptyPage,
+        entries: [
+          {
+            userId: 'u1',
+            name: 'Ravi Kumar',
+            phone: null,
+            email: null,
+            active: true,
+            inviteAccepted: true,
+            createdAt: '2026-09-02T05:00:00Z',
+            lastTokenIssuedAt: null,
+            legacyOnly: false,
+            shops: [
+              {
+                shopId: 's1',
+                shopName: 'Kuber Pharma',
+                shopState: 'GJ',
+                role: 'WORKER',
+                relationship: 'INVITED',
+                active: false,
+                joinedAt: '2026-09-02T05:00:00Z',
+                endedAt: '2026-11-20T05:00:00Z',
+                hrDesignation: null,
+                hrEmployeeCode: null,
+                customPermissions: false,
+              },
+            ],
+          },
+        ],
+        totalItems: 1,
+        totalPages: 1,
+        summary: {},
+      },
+      isLoading: false,
+    });
+    renderPage();
+    const users = screen.getByRole('region', { name: 'Users' });
+    expect(within(users).getByText(/left 20 Nov 2026/)).toBeInTheDocument();
   });
 });

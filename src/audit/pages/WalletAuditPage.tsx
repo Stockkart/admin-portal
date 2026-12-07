@@ -1,5 +1,5 @@
-import { useState, type MouseEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import {
   Alert,
   Button,
@@ -31,33 +31,23 @@ import { ADMIN_PATHS } from '../../admin/session/adminGuard';
 import { adminErrorMessage, formatAdminDate } from '../../plan-admin/admin/format';
 import { formatRupees } from '../../plan-admin/ui/planPricing';
 import { auditApi } from '../api/audit.api';
-import { parseWalletFilters, toWalletSearchParams } from '../filters';
+import { PAGE_SIZES, parseWalletFilters, toWalletSearchParams } from '../filters';
 import { useAuditWalletQuery } from '../queries/hooks';
 import { csvFileName, downloadCsv } from '../ui/downloadCsv';
-import { isPlainLeftClick } from '../ui/isPlainLeftClick';
+import { ExportCsvButton } from '../ui/ExportCsvButton';
+import { WALLET_SOURCE_LABELS } from '../ui/labels';
 import { todayIst } from '../ui/todayIst';
 import { useDebouncedSearch } from '../ui/useDebouncedSearch';
 
-const SOURCE_LABELS: Record<AuditWalletSource, string> = {
-  REFERRAL_REWARD: 'Referral reward',
-  ORDER_RESERVATION: 'Order reservation',
-  RESERVATION_RELEASE: 'Reservation release',
-  ORDER_REDEMPTION: 'Order redemption',
-  MANUAL_ADJUSTMENT: 'Manual adjustment',
-  CLAWBACK: 'Clawback',
-  ORDER_REFUND: 'Order refund',
-};
-
 const SOURCE_OPTIONS = [
   { value: '', label: 'All sources' },
-  ...(Object.keys(SOURCE_LABELS) as AuditWalletSource[]).map((value) => ({
+  ...(Object.keys(WALLET_SOURCE_LABELS) as AuditWalletSource[]).map((value) => ({
     value,
-    label: SOURCE_LABELS[value],
+    label: WALLET_SOURCE_LABELS[value],
   })),
 ];
 
 const COLUMNS = 7;
-const PAGE_SIZES = [25, 50, 100] as const;
 
 function TotalsLine({ totals }: { totals: AuditWalletTotals }) {
   return (
@@ -92,7 +82,6 @@ function LinkedCell({ row }: { row: AuditWalletRow }) {
 }
 
 export function WalletAuditPage() {
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const today = todayIst();
   const filters = parseWalletFilters(searchParams, today);
@@ -123,13 +112,6 @@ export function WalletAuditPage() {
     }
   };
 
-  const openShop = (event: MouseEvent, shopId: string) => {
-    event.stopPropagation();
-    if (!isPlainLeftClick(event)) return;
-    event.preventDefault();
-    navigate(`${ADMIN_PATHS.shops}/${encodeURIComponent(shopId)}`);
-  };
-
   const wholeHistory = Boolean(filters.shopId) && filters.from === null && filters.to === null;
   const shopLabel = data?.entries[0]?.shopName ?? filters.shopId;
 
@@ -139,9 +121,11 @@ export function WalletAuditPage() {
         title="Wallet"
         description="Every referral wallet movement: rewards, spend, refunds, clawbacks and adjustments."
         actions={
-          <Button type="button" variant="outline" disabled={exporting} onClick={exportCsv}>
-            Export CSV
-          </Button>
+          <ExportCsvButton
+            exporting={exporting}
+            onExport={exportCsv}
+            totalItems={data?.totalItems}
+          />
         }
       />
 
@@ -228,17 +212,14 @@ export function WalletAuditPage() {
                   <Text variant="caption">{formatAdminDate(row.createdAt)}</Text>
                 </TableCell>
                 <TableCell>
-                  <Text
-                    as="a"
-                    weight="semibold"
-                    href={`${ADMIN_PATHS.shops}/${encodeURIComponent(row.shopId)}`}
-                    onClick={(event: MouseEvent) => openShop(event, row.shopId)}
-                  >
-                    {row.shopName ?? row.shopId}
-                  </Text>
+                  <Link to={`${ADMIN_PATHS.shops}/${encodeURIComponent(row.shopId)}`}>
+                    <Text as="span" weight="semibold">
+                      {row.shopName ?? row.shopId}
+                    </Text>
+                  </Link>
                 </TableCell>
                 <TableCell>
-                  <Text variant="caption">{SOURCE_LABELS[row.source] ?? row.source}</Text>
+                  <Text variant="caption">{WALLET_SOURCE_LABELS[row.source] ?? row.source}</Text>
                 </TableCell>
                 <TableCell>
                   <Text

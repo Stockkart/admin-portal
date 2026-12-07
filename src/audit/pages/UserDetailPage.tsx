@@ -1,5 +1,4 @@
-import type { MouseEvent } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import {
   Alert,
   Badge,
@@ -15,21 +14,12 @@ import { isApiError } from '@inventory-platform/api-client';
 import { ADMIN_PATHS } from '../../admin/session/adminGuard';
 import { adminErrorMessage, formatAdminDate } from '../../plan-admin/admin/format';
 import { useAuditUserDetailQuery } from '../queries/hooks';
-import { isPlainLeftClick } from '../ui/isPlainLeftClick';
+import { Dash } from '../ui/Dash';
 import { membershipDetail } from '../ui/membershipText';
 import { PhoneLink } from '../ui/PhoneLink';
 
-function Dash() {
-  return (
-    <Text variant="caption" color="secondary">
-      —
-    </Text>
-  );
-}
-
 export function UserDetailPage() {
   const { userId } = useParams();
-  const navigate = useNavigate();
   const location = useLocation();
   const query = useAuditUserDetailQuery(userId ?? null);
   const data = query.data;
@@ -37,21 +27,12 @@ export function UserDetailPage() {
   const fromSearch = (location.state as { fromSearch?: string } | null)?.fromSearch ?? '';
   const backTo = `${ADMIN_PATHS.users}${fromSearch}`;
 
-  const openShop = (event: MouseEvent, shopId: string) => {
-    if (!isPlainLeftClick(event)) return;
-    event.preventDefault();
-    navigate(`${ADMIN_PATHS.shops}/${encodeURIComponent(shopId)}`);
-  };
-
   const shopLink = (shopId: string, name: string | null) => (
-    <Text
-      as="a"
-      weight="semibold"
-      href={`${ADMIN_PATHS.shops}/${encodeURIComponent(shopId)}`}
-      onClick={(event: MouseEvent) => openShop(event, shopId)}
-    >
-      {name ?? shopId}
-    </Text>
+    <Link to={`${ADMIN_PATHS.shops}/${encodeURIComponent(shopId)}`}>
+      <Text as="span" weight="semibold">
+        {name ?? shopId}
+      </Text>
+    </Link>
   );
 
   const backLink = (

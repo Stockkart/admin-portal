@@ -1,5 +1,5 @@
-import { useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useState, type KeyboardEvent } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   Alert,
   Badge,
@@ -33,10 +33,10 @@ import type {
 import { ADMIN_PATHS } from '../../admin/session/adminGuard';
 import { adminErrorMessage, formatAdminDate } from '../../plan-admin/admin/format';
 import { auditApi } from '../api/audit.api';
-import { parseUsersFilters, toUsersSearchParams } from '../filters';
+import { PAGE_SIZES, parseUsersFilters, toUsersSearchParams } from '../filters';
 import { useAuditUsersQuery } from '../queries/hooks';
 import { csvFileName, downloadCsv } from '../ui/downloadCsv';
-import { isPlainLeftClick } from '../ui/isPlainLeftClick';
+import { ExportCsvButton } from '../ui/ExportCsvButton';
 import { membershipDetail } from '../ui/membershipText';
 import { PhoneLink } from '../ui/PhoneLink';
 import { todayIst } from '../ui/todayIst';
@@ -59,7 +59,6 @@ const STATUS_OPTIONS = [
 ];
 
 const COLUMNS = 7;
-const PAGE_SIZES = [25, 50, 100] as const;
 
 type Tile = {
   label: string;
@@ -125,26 +124,18 @@ function statusValue(active: boolean | null): string {
   return active ? 'active' : 'inactive';
 }
 
-function MembershipLine({
-  membership,
-  onOpenShop,
-}: {
-  membership: AuditMembershipRow;
-  onOpenShop: (event: MouseEvent, shopId: string) => void;
-}) {
+function MembershipLine({ membership }: { membership: AuditMembershipRow }) {
   const color = membership.active ? 'primary' : 'secondary';
   return (
     <Inline gap="xs" data-membership={membership.active ? 'active' : 'ended'}>
-      <Text
-        as="a"
-        variant="caption"
-        color={color}
-        weight="semibold"
-        href={`${ADMIN_PATHS.shops}/${encodeURIComponent(membership.shopId)}`}
-        onClick={(event: MouseEvent) => onOpenShop(event, membership.shopId)}
+      <Link
+        to={`${ADMIN_PATHS.shops}/${encodeURIComponent(membership.shopId)}`}
+        onClick={(event) => event.stopPropagation()}
       >
-        {membership.shopName ?? membership.shopId}
-      </Text>
+        <Text as="span" variant="caption" color={color} weight="semibold">
+          {membership.shopName ?? membership.shopId}
+        </Text>
+      </Link>
       <Text variant="caption" color={color}>
         {membershipDetail(membership)}
       </Text>
@@ -157,13 +148,7 @@ function MembershipLine({
   );
 }
 
-function ShopsCell({
-  user,
-  onOpenShop,
-}: {
-  user: AuditUserRow;
-  onOpenShop: (event: MouseEvent, shopId: string) => void;
-}) {
+function ShopsCell({ user }: { user: AuditUserRow }) {
   if (user.shops.length === 0) {
     return (
       <Text variant="caption" color="secondary">
@@ -178,7 +163,6 @@ function ShopsCell({
         <MembershipLine
           key={`${membership.shopId}-${membership.joinedAt ?? ''}-${membership.endedAt ?? ''}`}
           membership={membership}
-          onOpenShop={onOpenShop}
         />
       ))}
     </Stack>
@@ -238,12 +222,6 @@ export function UsersAuditPage() {
   const onRowKey = (event: KeyboardEvent, userId: string) => {
     if (event.key === 'Enter' && event.target === event.currentTarget) open(userId);
   };
-  const openShop = (event: MouseEvent, shopId: string) => {
-    event.stopPropagation();
-    if (!isPlainLeftClick(event)) return;
-    event.preventDefault();
-    navigate(`${ADMIN_PATHS.shops}/${encodeURIComponent(shopId)}`);
-  };
 
   const shopLabel =
     data?.entries
@@ -256,9 +234,11 @@ export function UsersAuditPage() {
         title="Users"
         description="Every user account with its shops, roles and membership history."
         actions={
-          <Button type="button" variant="outline" disabled={exporting} onClick={exportCsv}>
-            Export CSV
-          </Button>
+          <ExportCsvButton
+            exporting={exporting}
+            onExport={exportCsv}
+            totalItems={data?.totalItems}
+          />
         }
       />
 
@@ -367,7 +347,15 @@ export function UsersAuditPage() {
                 onKeyDown={(event) => onRowKey(event, user.userId)}
               >
                 <TableCell>
-                  <Text weight="semibold">{user.name ?? '—'}</Text>
+                  <Link
+                    to={`${ADMIN_PATHS.users}/${encodeURIComponent(user.userId)}`}
+                    state={{ fromSearch: location.search }}
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <Text as="span" weight="semibold">
+                      {user.name ?? '—'}
+                    </Text>
+                  </Link>
                 </TableCell>
                 <TableCell>
                   {user.phone ? (
@@ -382,7 +370,7 @@ export function UsersAuditPage() {
                   <Text variant="caption">{user.email ?? '—'}</Text>
                 </TableCell>
                 <TableCell>
-                  <ShopsCell user={user} onOpenShop={openShop} />
+                  <ShopsCell user={user} />
                 </TableCell>
                 <TableCell>
                   <Text variant="caption">{formatAdminDate(user.createdAt)}</Text>

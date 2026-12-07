@@ -1,5 +1,5 @@
 import { Fragment, useState, type MouseEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import {
   Alert,
@@ -25,7 +25,6 @@ import {
   TableLoadingRow,
   TableRow,
   Text,
-  type BadgeVariant,
 } from '@inventory-platform/ui-kit';
 import type {
   AuditDateBy,
@@ -39,9 +38,12 @@ import { ADMIN_PATHS } from '../../admin/session/adminGuard';
 import { adminErrorMessage, formatAdminDate } from '../../plan-admin/admin/format';
 import { formatRupees } from '../../plan-admin/ui/planPricing';
 import { auditApi } from '../api/audit.api';
-import { parseTransactionsFilters, toTransactionsSearchParams } from '../filters';
+import { PAGE_SIZES, parseTransactionsFilters, toTransactionsSearchParams } from '../filters';
 import { useAuditTransactionsQuery } from '../queries/hooks';
 import { csvFileName, downloadCsv } from '../ui/downloadCsv';
+import { ExportCsvButton } from '../ui/ExportCsvButton';
+import { KIND_LABELS, ORDER_STATUS_LABELS, ORDER_STATUS_VARIANTS } from '../ui/labels';
+import { money } from '../ui/money';
 import { todayIst } from '../ui/todayIst';
 import { useDebouncedSearch } from '../ui/useDebouncedSearch';
 
@@ -50,45 +52,13 @@ const DATE_BY_OPTIONS = [
   { value: 'created', label: 'Created' },
 ] as const;
 
-const STATUS_LABELS: Record<AuditOrderStatus, string> = {
-  CREATED: 'Created',
-  PAYMENT_PENDING: 'Payment pending',
-  PAID: 'Paid',
-  FULFILLED: 'Fulfilled',
-  PAYMENT_FAILED: 'Payment failed',
-  EXPIRED: 'Expired',
-  FULFILMENT_FAILED: 'Fulfilment failed',
-  CANCELLED: 'Cancelled',
-  REFUNDED: 'Refunded',
-};
-
-const STATUS_VARIANTS: Record<AuditOrderStatus, BadgeVariant> = {
-  CREATED: 'neutral',
-  PAYMENT_PENDING: 'warning',
-  PAID: 'info',
-  FULFILLED: 'success',
-  PAYMENT_FAILED: 'danger',
-  EXPIRED: 'neutral',
-  FULFILMENT_FAILED: 'danger',
-  CANCELLED: 'neutral',
-  REFUNDED: 'warning',
-};
-
 const STATUS_OPTIONS = [
   { value: '', label: 'All statuses' },
-  ...(Object.keys(STATUS_LABELS) as AuditOrderStatus[]).map((value) => ({
+  ...(Object.keys(ORDER_STATUS_LABELS) as AuditOrderStatus[]).map((value) => ({
     value,
-    label: STATUS_LABELS[value],
+    label: ORDER_STATUS_LABELS[value],
   })),
 ];
-
-const KIND_LABELS: Record<AuditKind, string> = {
-  PLAN: 'Plan',
-  ADD_ON_ONLY: 'Add-on only',
-  UPGRADE: 'Upgrade',
-  GRANT: 'Grant',
-  LEGACY: 'Legacy',
-};
 
 const KIND_OPTIONS = [
   { value: '', label: 'All kinds' },
@@ -99,9 +69,6 @@ const KIND_OPTIONS = [
 ];
 
 const COLUMNS = 12;
-const PAGE_SIZES = [25, 50, 100] as const;
-
-const money = (amount: number | null) => (amount === null ? '—' : formatRupees(amount));
 
 function rowKey(row: AuditTransactionRow): string {
   return row.orderId ?? row.transactionId ?? `${row.shopId}-${row.createdAt ?? ''}`;
@@ -234,7 +201,6 @@ function TotalsLine({ totals, dateBy }: { totals: AuditTransactionTotals; dateBy
 }
 
 export function TransactionsAuditPage() {
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const today = todayIst();
   const filters = parseTransactionsFilters(searchParams, today);
@@ -275,12 +241,6 @@ export function TransactionsAuditPage() {
       return next;
     });
 
-  const openShop = (event: MouseEvent, shopId: string) => {
-    event.stopPropagation();
-    event.preventDefault();
-    navigate(`${ADMIN_PATHS.shops}/${encodeURIComponent(shopId)}`);
-  };
-
   const wholeHistory = Boolean(filters.shopId) && filters.from === null && filters.to === null;
   const shopLabel = data?.entries[0]?.shopName ?? filters.shopId;
 
@@ -290,9 +250,11 @@ export function TransactionsAuditPage() {
         title="Transactions"
         description="Every plan order, legacy payment and grant."
         actions={
-          <Button type="button" variant="outline" disabled={exporting} onClick={exportCsv}>
-            Export CSV
-          </Button>
+          <ExportCsvButton
+            exporting={exporting}
+            onExport={exportCsv}
+            totalItems={data?.totalItems}
+          />
         }
       />
 
@@ -430,15 +392,14 @@ export function TransactionsAuditPage() {
                       <Cell muted={muted}>{formatAdminDate(date)}</Cell>
                     </TableCell>
                     <TableCell>
-                      <Text
-                        as="a"
-                        weight="semibold"
-                        color={muted ? 'muted' : 'primary'}
-                        href={`${ADMIN_PATHS.shops}/${encodeURIComponent(row.shopId)}`}
-                        onClick={(event: MouseEvent) => openShop(event, row.shopId)}
+                      <Link
+                        to={`${ADMIN_PATHS.shops}/${encodeURIComponent(row.shopId)}`}
+                        onClick={(event) => event.stopPropagation()}
                       >
-                        {row.shopName ?? row.shopId}
-                      </Text>
+                        <Text as="span" weight="semibold" color={muted ? 'muted' : 'primary'}>
+                          {row.shopName ?? row.shopId}
+                        </Text>
+                      </Link>
                     </TableCell>
                     <TableCell>
                       <Cell muted={muted}>{KIND_LABELS[row.kind]}</Cell>
@@ -464,9 +425,11 @@ export function TransactionsAuditPage() {
                     <TableCell>
                       {row.status ? (
                         <Badge
-                          variant={STATUS_VARIANTS[row.status as AuditOrderStatus] ?? 'neutral'}
+                          variant={
+                            ORDER_STATUS_VARIANTS[row.status as AuditOrderStatus] ?? 'neutral'
+                          }
                         >
-                          {STATUS_LABELS[row.status as AuditOrderStatus] ?? row.status}
+                          {ORDER_STATUS_LABELS[row.status as AuditOrderStatus] ?? row.status}
                         </Badge>
                       ) : (
                         <Cell muted={muted}>—</Cell>

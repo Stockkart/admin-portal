@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   Alert,
   Badge,
@@ -23,7 +23,6 @@ import {
   TableLoadingRow,
   TableRow,
   Text,
-  type BadgeVariant,
 } from '@inventory-platform/ui-kit';
 import type {
   AuditAddOnRow,
@@ -37,36 +36,20 @@ import { adminErrorMessage, formatAdminDate } from '../../plan-admin/admin/forma
 import { useAdminPlansQuery } from '../../plan-admin/queries/admin.hooks';
 import { formatRupees } from '../../plan-admin/ui/planPricing';
 import { auditApi } from '../api/audit.api';
-import { parseShopsFilters, toShopsSearchParams } from '../filters';
+import { PAGE_SIZES, parseShopsFilters, toShopsSearchParams } from '../filters';
 import { useAuditShopsQuery } from '../queries/hooks';
 import { csvFileName, downloadCsv } from '../ui/downloadCsv';
+import { ExportCsvButton } from '../ui/ExportCsvButton';
+import { SHOP_STATUS_LABELS, SHOP_STATUS_VARIANTS } from '../ui/labels';
 import { PhoneLink } from '../ui/PhoneLink';
 import { todayIst } from '../ui/todayIst';
 import { useDebouncedSearch } from '../ui/useDebouncedSearch';
 
-const STATUS_LABELS: Record<ShopDisplayStatus, string> = {
-  TRIAL: 'Trial',
-  ACTIVE: 'Active',
-  TRIAL_ENDED: 'Trial ended',
-  PLAN_EXPIRED: 'Plan expired',
-  CANCELLED: 'Cancelled',
-  NONE: 'No plan',
-};
-
-const STATUS_VARIANTS: Record<ShopDisplayStatus, BadgeVariant> = {
-  TRIAL: 'info',
-  ACTIVE: 'success',
-  TRIAL_ENDED: 'warning',
-  PLAN_EXPIRED: 'danger',
-  CANCELLED: 'neutral',
-  NONE: 'neutral',
-};
-
 const STATUS_OPTIONS = [
   { value: '', label: 'All statuses' },
-  ...(Object.keys(STATUS_LABELS) as ShopDisplayStatus[]).map((value) => ({
+  ...(Object.keys(SHOP_STATUS_LABELS) as ShopDisplayStatus[]).map((value) => ({
     value,
-    label: STATUS_LABELS[value],
+    label: SHOP_STATUS_LABELS[value],
   })),
 ];
 
@@ -78,7 +61,6 @@ const EXPIRING_OPTIONS = [
 ] as const;
 
 const COLUMNS = 8;
-const PAGE_SIZES = [25, 50, 100] as const;
 
 type Tile = {
   label: string;
@@ -251,9 +233,11 @@ export function ShopsAuditPage() {
         title="Shops"
         description="Every shop with its plan, expiry, add-ons and wallet."
         actions={
-          <Button type="button" variant="outline" disabled={exporting} onClick={exportCsv}>
-            Export CSV
-          </Button>
+          <ExportCsvButton
+            exporting={exporting}
+            onExport={exportCsv}
+            totalItems={data?.totalItems}
+          />
         }
       />
 
@@ -285,7 +269,7 @@ export function ShopsAuditPage() {
           <Inline gap="md" flexWrap>
             <Input
               aria-label="Search shops"
-              placeholder="Name, phone or shop id"
+              placeholder="Shop name, shop phone or shop id"
               value={search.value}
               onChange={(event) => search.onChange(event.target.value)}
             />
@@ -353,7 +337,15 @@ export function ShopsAuditPage() {
                 onKeyDown={(event) => onRowKey(event, shop.shopId)}
               >
                 <TableCell>
-                  <Text weight="semibold">{shop.shopName}</Text>
+                  <Link
+                    to={`${ADMIN_PATHS.shops}/${encodeURIComponent(shop.shopId)}`}
+                    state={{ fromSearch: location.search }}
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <Text as="span" weight="semibold">
+                      {shop.shopName}
+                    </Text>
+                  </Link>
                   {shop.shopState ? (
                     <Text variant="caption" color="secondary">
                       {shop.shopState}
@@ -365,7 +357,9 @@ export function ShopsAuditPage() {
                 </TableCell>
                 <TableCell>{shop.planName ?? shop.planCode ?? '—'}</TableCell>
                 <TableCell>
-                  <Badge variant={STATUS_VARIANTS[shop.status]}>{STATUS_LABELS[shop.status]}</Badge>
+                  <Badge variant={SHOP_STATUS_VARIANTS[shop.status]}>
+                    {SHOP_STATUS_LABELS[shop.status]}
+                  </Badge>
                 </TableCell>
                 <TableCell>
                   <Inline gap="xs">

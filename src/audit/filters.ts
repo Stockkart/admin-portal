@@ -17,6 +17,8 @@ import type {
 /** Paging and range limits of the audit API (AuditQueryValidator). */
 export const DEFAULT_PAGE_SIZE = 25;
 export const MAX_PAGE_SIZE = 100;
+/** The page sizes the list pages offer. */
+export const PAGE_SIZES = [25, 50, 100] as const;
 export const MAX_EXPIRING_DAYS = 366;
 /** Default range of the dated lists: 30 IST days ending today, both ends included. */
 export const DEFAULT_RANGE_DAYS = 30;

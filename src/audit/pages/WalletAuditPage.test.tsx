@@ -186,4 +186,15 @@ describe('WalletAuditPage', () => {
     );
     expect(downloadCsv.mock.calls[0]?.[1]).toBe('stockkart-wallet-2026-11-01_2026-11-30.csv');
   });
+
+  it('exportCapNoteShownWhenMoreThan5000Rows', () => {
+    const base = page([row()]);
+    queryMock.mockReturnValue({
+      data: { ...base, totalItems: 5001 },
+      isLoading: false,
+      isError: false,
+    });
+    renderPage();
+    expect(screen.getByText('Export includes the first 5,000 rows')).toBeInTheDocument();
+  });
 });

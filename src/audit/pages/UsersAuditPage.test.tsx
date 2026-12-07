@@ -68,9 +68,23 @@ function page(entries: AuditUserRow[]): AuditUsersPageResponse {
   };
 }
 
+/**
+ * jsdom cannot open a new tab. Added after React's own root listener, so the router still sees the
+ * click first; this only swallows the browser default that the router left alone.
+ */
+function leaveToBrowser(container: HTMLElement) {
+  container.addEventListener('click', (event) => event.preventDefault(), { once: true });
+}
+
 function Probe() {
   const location = useLocation();
-  return <output data-testid="url">{location.search}</output>;
+  return (
+    <>
+      <output data-testid="url">{location.search}</output>
+      <output data-testid="path">{location.pathname}</output>
+      <output data-testid="state">{JSON.stringify(location.state)}</output>
+    </>
+  );
 }
 
 function renderPage(url = '/users') {
@@ -177,5 +191,34 @@ describe('UsersAuditPage', () => {
   it('shopNameLinksToShopDetail', () => {
     renderPage();
     expect(screen.getByRole('link', { name: 'Kuber Pharma' })).toHaveAttribute('href', '/shops/s1');
+  });
+
+  it('userNameIsALinkThatCarriesTheListSearch', () => {
+    renderPage('/users?role=ADMIN');
+    const link = screen.getByRole('link', { name: 'Ravi Kumar' });
+    expect(link).toHaveAttribute('href', '/users/u1');
+    fireEvent.click(link);
+    expect(screen.getByTestId('path').textContent).toBe('/users/u1');
+    expect(JSON.parse(screen.getByTestId('state').textContent ?? '')).toEqual({
+      fromSearch: '?role=ADMIN',
+    });
+  });
+
+  it('modifierClickOnShopLinkDoesNotOpenTheUserRow', () => {
+    const { container } = renderPage();
+    leaveToBrowser(container);
+    fireEvent.click(screen.getByRole('link', { name: 'Kuber Pharma' }), { metaKey: true });
+    expect(screen.getByTestId('path').textContent).toBe('/users');
+  });
+
+  it('exportCapNoteShownWhenMoreThan5000Rows', () => {
+    const base = page([user()]);
+    queryMock.mockReturnValue({
+      data: { ...base, totalItems: 5001 },
+      isLoading: false,
+      isError: false,
+    });
+    renderPage();
+    expect(screen.getByText('Export includes the first 5,000 rows')).toBeInTheDocument();
   });
 });

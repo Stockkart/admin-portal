@@ -1,5 +1,5 @@
-import { useState, type MouseEvent, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { useState, type ReactNode } from 'react';
+import { Link, useLocation, useParams } from 'react-router';
 import {
   Alert,
   Badge,
@@ -24,12 +24,11 @@ import {
 import type {
   AuditAddOnRow,
   AuditDateBy,
+  AuditOrderStatus,
   AuditTermTag,
   AuditTransactionsFilters,
   AuditUsersFilters,
   AuditWalletFilters,
-  AuditWalletSource,
-  ShopDisplayStatus,
 } from '@inventory-platform/audit/types';
 import { isApiError } from '@inventory-platform/api-client';
 import { ADMIN_PATHS } from '../../admin/session/adminGuard';
@@ -41,27 +40,18 @@ import {
   useAuditUsersQuery,
   useAuditWalletQuery,
 } from '../queries/hooks';
-import { isPlainLeftClick } from '../ui/isPlainLeftClick';
+import { Dash } from '../ui/Dash';
+import {
+  KIND_LABELS,
+  ORDER_STATUS_LABELS,
+  ORDER_STATUS_VARIANTS,
+  SHOP_STATUS_LABELS,
+  SHOP_STATUS_VARIANTS,
+  WALLET_SOURCE_LABELS,
+} from '../ui/labels';
 import { membershipDetail } from '../ui/membershipText';
+import { money } from '../ui/money';
 import { PhoneLink } from '../ui/PhoneLink';
-
-const STATUS_LABELS: Record<ShopDisplayStatus, string> = {
-  TRIAL: 'Trial',
-  ACTIVE: 'Active',
-  TRIAL_ENDED: 'Trial ended',
-  PLAN_EXPIRED: 'Plan expired',
-  CANCELLED: 'Cancelled',
-  NONE: 'No plan',
-};
-
-const STATUS_VARIANTS: Record<ShopDisplayStatus, BadgeVariant> = {
-  TRIAL: 'info',
-  ACTIVE: 'success',
-  TRIAL_ENDED: 'warning',
-  PLAN_EXPIRED: 'danger',
-  CANCELLED: 'neutral',
-  NONE: 'neutral',
-};
 
 const TAG_VARIANTS: Record<AuditTermTag, BadgeVariant> = {
   PAID: 'success',
@@ -69,29 +59,9 @@ const TAG_VARIANTS: Record<AuditTermTag, BadgeVariant> = {
   REFUNDED: 'warning',
 };
 
-const WALLET_SOURCE_LABELS: Record<AuditWalletSource, string> = {
-  REFERRAL_REWARD: 'Referral reward',
-  ORDER_RESERVATION: 'Order reservation',
-  RESERVATION_RELEASE: 'Reservation release',
-  ORDER_REDEMPTION: 'Order redemption',
-  MANUAL_ADJUSTMENT: 'Manual adjustment',
-  CLAWBACK: 'Clawback',
-  ORDER_REFUND: 'Order refund',
-};
-
 /** Orders, wallet and users are paged inside their section; the URL is not touched. */
 const SECTION_PAGE_SIZE = 10;
 const DATE_BY: AuditDateBy = 'created';
-
-const money = (amount: number | null) => (amount === null ? '—' : formatRupees(amount));
-
-function Dash() {
-  return (
-    <Text variant="caption" color="secondary">
-      —
-    </Text>
-  );
-}
 
 function Section({
   title,
@@ -119,22 +89,14 @@ function Section({
   );
 }
 
-/** A link into an existing page: a plain left click navigates in-app, other clicks keep the browser's behaviour. */
+/** A link into an existing page; the router handles plain clicks and the browser the rest. */
 function InternalLink({ to, children }: { to: string; children: ReactNode }) {
-  const navigate = useNavigate();
   return (
-    <Text
-      as="a"
-      variant="caption"
-      href={to}
-      onClick={(event: MouseEvent) => {
-        if (!isPlainLeftClick(event)) return;
-        event.preventDefault();
-        navigate(to);
-      }}
-    >
-      {children}
-    </Text>
+    <Link to={to}>
+      <Text as="span" variant="caption">
+        {children}
+      </Text>
+    </Link>
   );
 }
 
@@ -191,7 +153,9 @@ function OrdersSection({ shopId }: { shopId: string }) {
     <Section
       title="Orders"
       action={
-        <InternalLink to={`${ADMIN_PATHS.transactions}?shopId=${encodeURIComponent(shopId)}`}>
+        <InternalLink
+          to={`${ADMIN_PATHS.transactions}?shopId=${encodeURIComponent(shopId)}&dateBy=${DATE_BY}`}
+        >
           View all in Transactions
         </InternalLink>
       }
@@ -232,7 +196,7 @@ function OrdersSection({ shopId }: { shopId: string }) {
                   </TableCell>
                   <TableCell>
                     <Text variant="caption" color={color}>
-                      {row.kind}
+                      {KIND_LABELS[row.kind]}
                     </Text>
                   </TableCell>
                   <TableCell>
@@ -256,9 +220,17 @@ function OrdersSection({ shopId }: { shopId: string }) {
                     </Text>
                   </TableCell>
                   <TableCell>
-                    <Text variant="caption" color={color}>
-                      {row.status ?? '—'}
-                    </Text>
+                    {row.status ? (
+                      <Badge
+                        variant={ORDER_STATUS_VARIANTS[row.status as AuditOrderStatus] ?? 'neutral'}
+                      >
+                        {ORDER_STATUS_LABELS[row.status as AuditOrderStatus] ?? row.status}
+                      </Badge>
+                    ) : (
+                      <Text variant="caption" color={color}>
+                        —
+                      </Text>
+                    )}
                   </TableCell>
                 </TableRow>
               );
@@ -360,7 +332,6 @@ function WalletSection({ shopId }: { shopId: string }) {
 }
 
 function UsersSection({ shopId }: { shopId: string }) {
-  const navigate = useNavigate();
   const [page, setPage] = useState(0);
   const filters: AuditUsersFilters = {
     q: '',
@@ -391,25 +362,22 @@ function UsersSection({ shopId }: { shopId: string }) {
       {data && data.entries.length === 0 ? <Dash /> : null}
       {data?.entries.map((user) => {
         const membership = user.shops.find((entry) => entry.shopId === shopId);
-        const href = `${ADMIN_PATHS.users}/${encodeURIComponent(user.userId)}`;
         return (
           <Inline key={user.userId} gap="sm" flexWrap>
-            <Text
-              as="a"
-              weight="semibold"
-              href={href}
-              onClick={(event: MouseEvent) => {
-                if (!isPlainLeftClick(event)) return;
-                event.preventDefault();
-                navigate(href);
-              }}
-            >
-              {user.name ?? user.userId}
-            </Text>
+            <Link to={`${ADMIN_PATHS.users}/${encodeURIComponent(user.userId)}`}>
+              <Text as="span" weight="semibold">
+                {user.name ?? user.userId}
+              </Text>
+            </Link>
             {user.phone ? <PhoneLink phone={user.phone} role="user" /> : null}
             {membership ? (
               <Text variant="caption" color={membership.active ? 'primary' : 'secondary'}>
                 {membershipDetail(membership)}
+              </Text>
+            ) : null}
+            {membership && !membership.active ? (
+              <Text variant="caption" color="secondary">
+                {`left ${formatAdminDate(membership.endedAt)}`}
               </Text>
             ) : null}
           </Inline>
@@ -481,7 +449,9 @@ export function ShopDetailPage() {
 
       <Section title="Overview">
         <Inline gap="sm" flexWrap>
-          <Badge variant={STATUS_VARIANTS[shop.status]}>{STATUS_LABELS[shop.status]}</Badge>
+          <Badge variant={SHOP_STATUS_VARIANTS[shop.status]}>
+            {SHOP_STATUS_LABELS[shop.status]}
+          </Badge>
           <Text variant="caption">
             {`${shop.planName ?? shop.planCode ?? 'No plan'} · expires ${formatAdminDate(
               shop.expiresAt,
