@@ -26,7 +26,7 @@ export function useBrokerMeQuery(enabled: boolean) {
 }
 
 /** Stores the token and the broker; used by both sign-in and accept-invite. */
-function useSignedIn(call: (body: never) => Promise<BrokerLoginResponse>) {
+function useSignedIn<T>(call: (body: T) => Promise<BrokerLoginResponse>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: call,
