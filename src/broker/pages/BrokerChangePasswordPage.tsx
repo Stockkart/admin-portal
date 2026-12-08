@@ -9,19 +9,19 @@ import {
 } from '@inventory-platform/ui-kit';
 import { useNotify } from '@inventory-platform/session';
 import { brokerErrorMessage, checkNewPassword } from '../forms/brokerForms';
-import { useBrokerChangePasswordMutation } from '../queries/hooks';
+import { useBrokerChangePasswordMutation, useBrokerMeQuery } from '../queries/hooks';
 import { BROKER_PATHS } from '../session/brokerGuard';
-import { useBrokerSession } from '../session/useBrokerSession';
 import { BrokerAuthCard } from '../ui/BrokerAuthCard';
 
 export function BrokerChangePasswordPage() {
   const navigate = useNavigate();
-  const { broker, checking } = useBrokerSession('app');
+  // The broker layout already guards the session; this page only needs the broker's email.
+  const broker = useBrokerMeQuery(true).data;
   const change = useBrokerChangePasswordMutation();
   const [form, setForm] = useState({ current: '', password: '', again: '' });
   const [formError, setFormError] = useState<string | null>(null);
 
-  if (checking || !broker) return <CenteredLoader />;
+  if (!broker) return <CenteredLoader />;
 
   const submit = () => {
     const problem = form.current
