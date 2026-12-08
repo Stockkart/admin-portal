@@ -21,11 +21,8 @@ import { formatRupees } from '../../plan-admin/ui/planPricing';
 import { errorText, formatDateTime } from '../forms/brokerAdminForms';
 import type { PendingOrder } from '../model/types';
 
-interface Decision {
-  mutate: (
-    vars: { orderId: string; reason?: string },
-    options: { onSuccess?: () => void; onError?: (e: unknown) => void },
-  ) => void;
+interface Decision<V> {
+  mutate: (vars: V, options: { onSuccess?: () => void; onError?: (e: unknown) => void }) => void;
   isPending: boolean;
 }
 
@@ -42,8 +39,8 @@ export function OrderQueue({
   loading: boolean;
   loadError: unknown;
   approveLabel: string;
-  approve: Decision;
-  forfeit: Decision;
+  approve: Decision<{ orderId: string; reason?: string }>;
+  forfeit: Decision<{ orderId: string; reason: string }>;
 }) {
   const [forfeiting, setForfeiting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
