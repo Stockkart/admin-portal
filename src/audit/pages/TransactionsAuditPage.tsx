@@ -122,6 +122,15 @@ function Detail({ label, value }: { label: string; value: string | null }) {
   );
 }
 
+/** What the shop agreed to at checkout, or why there is nothing: null for rows with no order. */
+function agreementText(row: AuditTransactionRow): string | null {
+  if (row.termsAcceptedAt) {
+    const version = row.termsVersion ? ` (terms ${row.termsVersion})` : '';
+    return `Agreed ${formatAdminDate(row.termsAcceptedAt)}${version}`;
+  }
+  return row.orderId ? 'Placed before the agreement was required' : null;
+}
+
 function RowDetails({ row }: { row: AuditTransactionRow }) {
   return (
     <Inline gap="lg" flexWrap>
@@ -167,6 +176,7 @@ function RowDetails({ row }: { row: AuditTransactionRow }) {
       <Detail label="Refunded on" value={row.refundedAt ? formatAdminDate(row.refundedAt) : null} />
       <Detail label="Refund reason" value={row.refundReason} />
       <Detail label="Refund source" value={row.refundSource} />
+      <Detail label="No-refund agreement" value={agreementText(row)} />
     </Inline>
   );
 }

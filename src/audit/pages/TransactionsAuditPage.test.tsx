@@ -59,6 +59,8 @@ function row(over: Partial<AuditTransactionRow> = {}): AuditTransactionRow {
     refundedAt: null,
     refundReason: null,
     refundSource: null,
+    termsAcceptedAt: null,
+    termsVersion: null,
     ...over,
   };
 }
@@ -225,6 +227,27 @@ describe('TransactionsAuditPage', () => {
       'aria-expanded',
       'true',
     );
+  });
+
+  it('showsWhenTheShopAgreedToTheNoRefundTerms', () => {
+    mockData(page([row({ termsAcceptedAt: '2026-12-10T08:30:00Z', termsVersion: '2026-12-08' })]));
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /details/i }));
+    expect(screen.getByText('No-refund agreement')).toBeInTheDocument();
+    expect(screen.getByText(/Agreed .*\(terms 2026-12-08\)/)).toBeInTheDocument();
+  });
+
+  it('saysAnOrderWithoutTheAgreementWasPlacedBeforeItWasRequired', () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /details/i }));
+    expect(screen.getByText('Placed before the agreement was required')).toBeInTheDocument();
+  });
+
+  it('showsNoAgreementLineForARowWithoutAnOrder', () => {
+    mockData(page([row({ orderId: null, transactionId: 't1' })]));
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /details/i }));
+    expect(screen.queryByText('No-refund agreement')).toBeNull();
   });
 
   it('shopLinkGoesToShopDetailAndDoesNotExpand', () => {

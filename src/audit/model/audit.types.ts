@@ -182,6 +182,9 @@ export interface AuditTransactionRow {
   refundedAt: string | null;
   refundReason: string | null;
   refundSource: AuditRefundSource | null;
+  /** When the shop agreed that all payments are final; null for orders placed before it was required. */
+  termsAcceptedAt: string | null;
+  termsVersion: string | null;
 }
 
 export interface AuditTransactionTotals {
