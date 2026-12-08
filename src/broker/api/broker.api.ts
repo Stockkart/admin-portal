@@ -76,7 +76,8 @@ export const brokerApi = {
   readNotice: (id: string) => post<null>(E.NOTICE_READ(id)),
 
   vouchers: () => get<BrokerVoucherResponse[]>(E.VOUCHERS),
-  createVoucher: (body: BrokerVoucherCreateRequest) => post<BrokerVoucherResponse>(E.VOUCHERS, body),
+  createVoucher: (body: BrokerVoucherCreateRequest) =>
+    post<BrokerVoucherResponse>(E.VOUCHERS, body),
   previewVoucher: (body: BrokerVoucherPreviewRequest) =>
     post<BrokerVoucherPreviewResponse>(E.VOUCHER_PREVIEW, body),
   setVoucherActive: (id: string, active: boolean) =>

@@ -46,10 +46,20 @@ describe('brokerRedirect', () => {
 
   it('moves signed-in brokers off sign-in to the page for their status', () => {
     expect(
-      brokerRedirect({ ...base, area: 'login', brokerStatus: 'APPROVED', pathname: '/broker/login' }),
+      brokerRedirect({
+        ...base,
+        area: 'login',
+        brokerStatus: 'APPROVED',
+        pathname: '/broker/login',
+      }),
     ).toBe('/broker');
     expect(
-      brokerRedirect({ ...base, area: 'login', brokerStatus: 'PENDING', pathname: '/broker/login' }),
+      brokerRedirect({
+        ...base,
+        area: 'login',
+        brokerStatus: 'PENDING',
+        pathname: '/broker/login',
+      }),
     ).toBe('/broker/profile');
     expect(
       brokerRedirect({ area: 'login', hasToken: false, status: 'idle', pathname: '/broker/login' }),

@@ -56,7 +56,10 @@ export interface BrokerKycRequest {
   bankAccountNumber: string;
   ifsc: string;
 }
-export type BrokerBankRequest = Omit<BrokerKycRequest, 'address' | 'qualification' | 'aadhaarNumber'>;
+export type BrokerBankRequest = Omit<
+  BrokerKycRequest,
+  'address' | 'qualification' | 'aadhaarNumber'
+>;
 
 export interface BrokerBankChangeResponse {
   id: string;

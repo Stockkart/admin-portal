@@ -56,7 +56,9 @@ export const useBrokerForgotPasswordMutation = () =>
 export const useBrokerResetPasswordMutation = () =>
   useMutation({ mutationFn: (body: BrokerResetPasswordRequest) => brokerApi.resetPassword(body) });
 export const useBrokerChangePasswordMutation = () =>
-  useMutation({ mutationFn: (body: BrokerChangePasswordRequest) => brokerApi.changePassword(body) });
+  useMutation({
+    mutationFn: (body: BrokerChangePasswordRequest) => brokerApi.changePassword(body),
+  });
 
 export function useSubmitKycMutation() {
   const queryClient = useQueryClient();
@@ -147,7 +149,9 @@ export function useCreateBrokerVoucherMutation() {
 }
 
 export const usePreviewBrokerVoucherMutation = () =>
-  useMutation({ mutationFn: (body: BrokerVoucherPreviewRequest) => brokerApi.previewVoucher(body) });
+  useMutation({
+    mutationFn: (body: BrokerVoucherPreviewRequest) => brokerApi.previewVoucher(body),
+  });
 
 export function useSetBrokerVoucherActiveMutation() {
   const queryClient = useQueryClient();

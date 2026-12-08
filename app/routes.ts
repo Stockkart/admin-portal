@@ -3,6 +3,7 @@ import { index, layout, route, type RouteConfig } from '@react-router/dev/routes
 /** Paths from `app/` to the feature folders under `src/`. */
 const ADMIN = '../src/admin/routes';
 const AUDIT = '../src/audit/routes';
+const BROKER = '../src/broker/routes';
 const PLAN = '../src/plan-admin/routes';
 
 /** Sign-in pages sit outside the admin layout; every tool sits inside it. */
@@ -10,6 +11,13 @@ export default [
   route('login', `${ADMIN}/login.tsx`),
   route('change-password', `${ADMIN}/change-password.tsx`),
   route('reset-password', `${ADMIN}/reset-password.tsx`),
+  route('broker/login', `${BROKER}/login.tsx`),
+  route('broker/accept-invite', `${BROKER}/accept-invite.tsx`),
+  route('broker/forgot-password', `${BROKER}/forgot-password.tsx`),
+  route('broker/reset-password', `${BROKER}/reset-password.tsx`),
+  route('broker', `${BROKER}/layout.tsx`, [
+    route('change-password', `${BROKER}/change-password.tsx`),
+  ]),
   layout(`${ADMIN}/layout.tsx`, [
     index(`${ADMIN}/home.tsx`),
     route('admins', `${ADMIN}/admins.tsx`),
