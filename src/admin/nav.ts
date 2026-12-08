@@ -2,7 +2,9 @@ import type { LucideIcon } from 'lucide-react';
 import {
   ArrowLeftRight,
   Handshake,
+  Network,
   Megaphone,
+  UserCheck,
   Package,
   Receipt,
   Store,
@@ -30,5 +32,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { path: ADMIN_PATHS.vouchers, label: 'Vouchers', icon: Receipt },
   { path: ADMIN_PATHS.campaigns, label: 'Sale campaigns', icon: Megaphone },
   { path: ADMIN_PATHS.catalogue, label: 'Plans & add-ons', icon: Package },
+  { path: ADMIN_PATHS.brokers, label: 'Brokers', icon: UserCheck },
+  { path: ADMIN_PATHS.brokerTree, label: 'Broker network', icon: Network },
   { path: ADMIN_PATHS.admins, label: 'Admins', icon: Users },
 ];

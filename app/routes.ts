@@ -4,6 +4,7 @@ import { index, layout, route, type RouteConfig } from '@react-router/dev/routes
 const ADMIN = '../src/admin/routes';
 const AUDIT = '../src/audit/routes';
 const BROKER = '../src/broker/routes';
+const BROKER_ADMIN = '../src/broker-admin/routes';
 const PLAN = '../src/plan-admin/routes';
 
 /** Sign-in pages sit outside the admin layout; every tool sits inside it. */
@@ -32,5 +33,8 @@ export default [
     route('vouchers', `${PLAN}/platform-admin-vouchers.tsx`),
     route('campaigns', `${PLAN}/platform-admin-campaigns.tsx`),
     route('catalogue', `${PLAN}/platform-admin-catalogue.tsx`),
+    route('brokers', `${BROKER_ADMIN}/brokers.tsx`),
+    route('brokers/:id', `${BROKER_ADMIN}/broker-detail.tsx`),
+    route('broker-tree', `${BROKER_ADMIN}/broker-tree.tsx`),
   ]),
 ] satisfies RouteConfig;
