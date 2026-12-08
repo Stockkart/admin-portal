@@ -21,6 +21,9 @@ export default [
     route('profile', `${BROKER}/profile.tsx`),
     route('awaiting-approval', `${BROKER}/awaiting-approval.tsx`),
     route('network', `${BROKER}/network.tsx`),
+    route('vouchers', `${BROKER}/vouchers.tsx`),
+    route('earnings', `${BROKER}/earnings.tsx`),
+    route('withdrawals', `${BROKER}/withdrawals.tsx`),
     route('change-password', `${BROKER}/change-password.tsx`),
   ]),
   layout(`${ADMIN}/layout.tsx`, [

@@ -10,6 +10,7 @@ export const brokerKeys = {
   rules: (id: string) => [...base.all, 'rules', id] as const,
   notices: () => [...base.all, 'notices'] as const,
   vouchers: () => [...base.all, 'vouchers'] as const,
+  voucherPreview: (r: unknown) => [...base.all, 'voucher-preview', r] as const,
   balance: () => [...base.all, 'balance'] as const,
   earnings: (page: number, size: number) => [...base.all, 'earnings', page, size] as const,
   withdrawals: () => [...base.all, 'withdrawals'] as const,

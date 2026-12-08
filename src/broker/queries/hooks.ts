@@ -148,9 +148,13 @@ export function useCreateBrokerVoucherMutation() {
   });
 }
 
-export const usePreviewBrokerVoucherMutation = () =>
-  useMutation({
-    mutationFn: (body: BrokerVoucherPreviewRequest) => brokerApi.previewVoucher(body),
+/** The server prices the discount; `request` is null until the form is complete. */
+export const useBrokerVoucherPreviewQuery = (request: BrokerVoucherPreviewRequest | null) =>
+  useQuery({
+    queryKey: brokerKeys.voucherPreview(request),
+    queryFn: () => brokerApi.previewVoucher(request as BrokerVoucherPreviewRequest),
+    enabled: request !== null,
+    retry: false,
   });
 
 export function useSetBrokerVoucherActiveMutation() {
