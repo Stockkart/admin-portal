@@ -29,7 +29,7 @@ import {
   orDash,
 } from '../forms/brokerAdminForms';
 import type { BrokerStatus } from '../model/types';
-import { useBrokersQuery } from '../queries/hooks';
+import { useBrokersQuery, useInviteBrokerMutation } from '../queries/hooks';
 import { InviteBrokerModal } from '../ui/InviteBrokerModal';
 
 const FILTER_OPTIONS = [
@@ -41,6 +41,7 @@ export function AdminBrokersPage() {
   const [status, setStatus] = useState<BrokerStatus | ''>('');
   const [inviting, setInviting] = useState(false);
   const query = useBrokersQuery(status);
+  const invite = useInviteBrokerMutation();
   const rows = query.data ?? [];
 
   return (
@@ -115,7 +116,7 @@ export function AdminBrokersPage() {
           </Stack>
         </CardBody>
       </Card>
-      {inviting ? <InviteBrokerModal onClose={() => setInviting(false)} /> : null}
+      {inviting ? <InviteBrokerModal invite={invite} onClose={() => setInviting(false)} /> : null}
     </Stack>
   );
 }

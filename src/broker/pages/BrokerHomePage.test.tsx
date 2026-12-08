@@ -1,0 +1,76 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderBroker } from '../testing/renderBroker';
+import { BrokerHomePage } from './BrokerHomePage';
+
+const api = vi.hoisted(() => ({
+  balance: vi.fn(),
+  earnings: vi.fn(),
+  notices: vi.fn(),
+  readNotice: vi.fn(),
+}));
+vi.mock('../api/broker.api', () => ({
+  brokerApi: api,
+  onBrokerUnauthorized: () => () => undefined,
+}));
+afterEach(() => {
+  cleanup();
+  Object.values(api).forEach((f) => f.mockReset());
+});
+beforeEach(() => {
+  api.balance.mockResolvedValue({
+    available: 1234.5,
+    heldTraining: 400,
+    heldReview: 250,
+    reversedTotal: 0,
+    withdrawalPending: 0,
+    withdrawnTotal: 0,
+    debt: 0,
+  });
+  api.earnings.mockResolvedValue([
+    {
+      rowId: 'e1',
+      orderId: 'o1',
+      shopId: 's1',
+      part: 'MARGIN',
+      amount: 99,
+      status: 'AVAILABLE',
+      createdAt: '2026-12-01T10:00:00Z',
+    },
+  ]);
+  api.notices.mockResolvedValue([
+    { id: 'n1', text: 'New plan launched', createdAt: '2026-12-02T10:00:00Z', readAt: null },
+    {
+      id: 'n2',
+      text: 'Old news',
+      createdAt: '2026-11-02T10:00:00Z',
+      readAt: '2026-11-03T10:00:00Z',
+    },
+  ]);
+});
+
+describe('BrokerHomePage', () => {
+  it('shows the balance buckets exactly as the API sends them', async () => {
+    renderBroker(<BrokerHomePage />);
+    expect(await screen.findByText('₹1,234.50')).toBeInTheDocument();
+    expect(screen.getByText('₹400.00')).toBeInTheDocument();
+    expect(screen.getByText('₹250.00')).toBeInTheDocument();
+    expect(api.balance).toHaveBeenCalledOnce();
+  });
+
+  it('lists recent earnings from the first page', async () => {
+    renderBroker(<BrokerHomePage />);
+    expect(await screen.findByText('MARGIN')).toBeInTheDocument();
+    expect(api.earnings).toHaveBeenCalledWith(0, 5);
+  });
+
+  it('shows unread notices only and marks one read', async () => {
+    api.readNotice.mockResolvedValue(null);
+    renderBroker(<BrokerHomePage />);
+    expect(await screen.findByText('New plan launched')).toBeInTheDocument();
+    expect(screen.queryByText('Old news')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as read' }));
+    await waitFor(() => expect(api.readNotice).toHaveBeenCalledWith('n1'));
+  });
+});

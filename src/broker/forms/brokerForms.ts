@@ -1,3 +1,4 @@
+import type { BrokerBankRequest, BrokerKycRequest } from '../model/types';
 import { adminErrorMessage } from '../../admin/forms/adminForms';
 
 /** API error text as the API wrote it (never reworded); the same helper the admin screens use. */
@@ -23,4 +24,43 @@ export function checkNewPassword(password: string, again: string): string | null
   if (!password) return 'Enter a new password.';
   if (password !== again) return 'The passwords do not match.';
   return null;
+}
+
+const IFSC = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+
+export interface BankForm {
+  holder: string;
+  bank: string;
+  account: string;
+  ifsc: string;
+}
+export interface KycForm extends BankForm {
+  address: string;
+  qualification: string;
+  aadhaar: string;
+}
+
+/** Bank fields as the API takes them, or the first problem. */
+export function toBankRequest(form: BankForm): BrokerBankRequest | string {
+  const bankHolderName = form.holder.trim();
+  const bankName = form.bank.trim();
+  const ifsc = form.ifsc.trim().toUpperCase();
+  const bankAccountNumber = form.account.replace(/\s/g, '');
+  if (!bankHolderName || !bankName) return 'Enter the account holder name and the bank name.';
+  if (!/^\d{9,18}$/.test(bankAccountNumber)) return 'Account number must be 9 to 18 digits.';
+  if (!IFSC.test(ifsc)) {
+    return 'IFSC must be 11 characters: 4 letters, a zero, then 6 letters or digits.';
+  }
+  return { bankHolderName, bankName, bankAccountNumber, ifsc };
+}
+
+export function toKycRequest(form: KycForm): BrokerKycRequest | string {
+  const address = form.address.trim();
+  const qualification = form.qualification.trim();
+  const aadhaarNumber = form.aadhaar.replace(/\s/g, '');
+  if (!address || !qualification) return 'Enter your address and qualification.';
+  if (!/^\d{12}$/.test(aadhaarNumber)) return 'Aadhaar number must be 12 digits.';
+  const bank = toBankRequest(form);
+  if (typeof bank === 'string') return bank;
+  return { address, qualification, aadhaarNumber, ...bank };
 }

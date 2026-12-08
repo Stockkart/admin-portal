@@ -17,6 +17,10 @@ export default [
   route('broker/forgot-password', `${BROKER}/forgot-password.tsx`),
   route('broker/reset-password', `${BROKER}/reset-password.tsx`),
   route('broker', `${BROKER}/layout.tsx`, [
+    index(`${BROKER}/home.tsx`),
+    route('profile', `${BROKER}/profile.tsx`),
+    route('awaiting-approval', `${BROKER}/awaiting-approval.tsx`),
+    route('network', `${BROKER}/network.tsx`),
     route('change-password', `${BROKER}/change-password.tsx`),
   ]),
   layout(`${ADMIN}/layout.tsx`, [

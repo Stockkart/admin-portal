@@ -2,11 +2,25 @@ import { useState } from 'react';
 import { Alert, Button, FormField, Input, Modal, Stack } from '@inventory-platform/ui-kit';
 import { EmailInput } from '../../admin/ui/EmailInput';
 import { errorText } from '../forms/brokerAdminForms';
-import { useInviteBrokerMutation } from '../queries/hooks';
+import type { AdminInviteRequest } from '../model/types';
+
+/** Any invite call: the admin one (top-level) or a broker inviting a child. */
+export interface InviteMutation {
+  mutate: (body: AdminInviteRequest, options: { onSuccess: () => void }) => void;
+  isPending: boolean;
+  error: unknown;
+}
 
 /** Mount only while open so every opening starts with an empty form. */
-export function InviteBrokerModal({ onClose }: { onClose: () => void }) {
-  const invite = useInviteBrokerMutation();
+export function InviteBrokerModal({
+  onClose,
+  invite,
+  title = 'Invite top-level broker',
+}: {
+  onClose: () => void;
+  invite: InviteMutation;
+  title?: string;
+}) {
   const [form, setForm] = useState({ name: '', phone: '', email: '' });
   const [formError, setFormError] = useState<string | null>(null);
   const error = formError ?? (invite.error ? errorText(invite.error) : null);
@@ -46,10 +60,7 @@ export function InviteBrokerModal({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal open onClose={invite.isPending ? undefined : onClose} size="md">
-      <Modal.Header
-        title="Invite top-level broker"
-        onClose={invite.isPending ? undefined : onClose}
-      />
+      <Modal.Header title={title} onClose={invite.isPending ? undefined : onClose} />
       <Modal.Body>
         <Stack gap="md">
           {error ? <Alert variant="danger">{error}</Alert> : null}
