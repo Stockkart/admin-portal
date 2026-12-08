@@ -1,0 +1,182 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { brokerApi } from '../api/broker.api';
+import { clearBrokerToken, setBrokerToken } from '../session/brokerToken';
+import type {
+  BrokerBankRequest,
+  BrokerChangePasswordRequest,
+  BrokerInviteRequest,
+  BrokerKycRequest,
+  BrokerResetPasswordRequest,
+  BrokerVoucherCreateRequest,
+  BrokerVoucherPreviewRequest,
+  BrokerLoginResponse,
+  CommissionRule,
+  SellRight,
+} from '../model/types';
+import { brokerKeys } from './keys';
+
+export function useBrokerMeQuery(enabled: boolean) {
+  return useQuery({
+    queryKey: brokerKeys.me(),
+    queryFn: brokerApi.me,
+    enabled,
+    retry: false,
+    staleTime: 60_000,
+  });
+}
+
+/** Stores the token and the broker; used by both sign-in and accept-invite. */
+function useSignedIn(call: (body: never) => Promise<BrokerLoginResponse>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: call,
+    onSuccess: (response) => {
+      setBrokerToken(response.token);
+      queryClient.setQueryData(brokerKeys.me(), response.broker);
+    },
+  });
+}
+
+export const useBrokerLoginMutation = () => useSignedIn(brokerApi.login);
+export const useBrokerAcceptInviteMutation = () => useSignedIn(brokerApi.acceptInvite);
+
+export function useBrokerLogoutMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => brokerApi.logout().catch(() => undefined),
+    onSettled: () => {
+      clearBrokerToken();
+      queryClient.clear();
+    },
+  });
+}
+
+export const useBrokerForgotPasswordMutation = () =>
+  useMutation({ mutationFn: (email: string) => brokerApi.forgotPassword(email) });
+export const useBrokerResetPasswordMutation = () =>
+  useMutation({ mutationFn: (body: BrokerResetPasswordRequest) => brokerApi.resetPassword(body) });
+export const useBrokerChangePasswordMutation = () =>
+  useMutation({ mutationFn: (body: BrokerChangePasswordRequest) => brokerApi.changePassword(body) });
+
+export function useSubmitKycMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: BrokerKycRequest) => brokerApi.submitKyc(body),
+    onSuccess: (broker) => queryClient.setQueryData(brokerKeys.me(), broker),
+  });
+}
+
+export function usePendingBankChangeQuery() {
+  return useQuery({ queryKey: brokerKeys.pendingBank(), queryFn: brokerApi.pendingBankChange });
+}
+
+export function useRequestBankChangeMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: BrokerBankRequest) => brokerApi.requestBankChange(body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: brokerKeys.pendingBank() }),
+  });
+}
+
+export const useBrokerNetworkQuery = () =>
+  useQuery({ queryKey: brokerKeys.network(), queryFn: brokerApi.network });
+export const useBrokerInvitesQuery = () =>
+  useQuery({ queryKey: brokerKeys.invites(), queryFn: brokerApi.invites });
+
+export function useInviteChildMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: BrokerInviteRequest) => brokerApi.invite(body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: brokerKeys.invites() });
+      void queryClient.invalidateQueries({ queryKey: brokerKeys.network() });
+    },
+  });
+}
+
+export function useResendInviteMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => brokerApi.resendInvite(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: brokerKeys.invites() }),
+  });
+}
+
+export const useBrokerRulesQuery = (childId: string | null) =>
+  useQuery({
+    queryKey: brokerKeys.rules(childId ?? 'me'),
+    queryFn: () => (childId ? brokerApi.childRules(childId) : brokerApi.myRules()),
+  });
+
+export function useSetChildCommissionMutation(childId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CommissionRule) => brokerApi.setChildCommission(childId, body),
+    onSuccess: (rules) => queryClient.setQueryData(brokerKeys.rules(childId), rules),
+  });
+}
+
+export function useSetChildSellRightsMutation(childId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (rights: SellRight[]) => brokerApi.setChildSellRights(childId, rights),
+    onSuccess: (rules) => queryClient.setQueryData(brokerKeys.rules(childId), rules),
+  });
+}
+
+export const useBrokerNoticesQuery = () =>
+  useQuery({ queryKey: brokerKeys.notices(), queryFn: brokerApi.notices });
+
+export function useReadNoticeMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => brokerApi.readNotice(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: brokerKeys.notices() }),
+  });
+}
+
+export const useBrokerVouchersQuery = () =>
+  useQuery({ queryKey: brokerKeys.vouchers(), queryFn: brokerApi.vouchers });
+
+export function useCreateBrokerVoucherMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: BrokerVoucherCreateRequest) => brokerApi.createVoucher(body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: brokerKeys.vouchers() }),
+  });
+}
+
+export const usePreviewBrokerVoucherMutation = () =>
+  useMutation({ mutationFn: (body: BrokerVoucherPreviewRequest) => brokerApi.previewVoucher(body) });
+
+export function useSetBrokerVoucherActiveMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, active }: { id: string; active: boolean }) =>
+      brokerApi.setVoucherActive(id, active),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: brokerKeys.vouchers() }),
+  });
+}
+
+export const useBrokerBalanceQuery = () =>
+  useQuery({ queryKey: brokerKeys.balance(), queryFn: brokerApi.balance });
+
+export const useBrokerEarningsQuery = (page: number, size: number) =>
+  useQuery({
+    queryKey: brokerKeys.earnings(page, size),
+    queryFn: () => brokerApi.earnings(page, size),
+  });
+
+export const useBrokerWithdrawalsQuery = () =>
+  useQuery({ queryKey: brokerKeys.withdrawals(), queryFn: brokerApi.withdrawals });
+
+export function useRequestWithdrawalMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => brokerApi.requestWithdrawal(),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: brokerKeys.withdrawals() });
+      void queryClient.invalidateQueries({ queryKey: brokerKeys.balance() });
+    },
+  });
+}

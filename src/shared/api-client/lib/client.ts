@@ -68,14 +68,15 @@ export interface RequestOptions {
 class ApiClient {
   private axiosInstance: AxiosInstance;
   private token: string | null = null;
-  private tokenKey = DEFAULT_TOKEN_KEY;
+  private tokenKey: string;
   private shopId: string | null = null;
   private baseURL: string;
   private onPlanExpired: (() => void) | null = null;
   private onUnauthorized: (() => void) | null = null;
   private unauthorizedHandling = false;
 
-  constructor(baseURL: string) {
+  constructor(baseURL: string, tokenKey: string = DEFAULT_TOKEN_KEY) {
+    this.tokenKey = tokenKey;
     this.baseURL = baseURL.replace(/\/$/, '');
 
     this.axiosInstance = axios.create({
@@ -324,5 +325,13 @@ class ApiClient {
 }
 
 export const apiClient = new ApiClient(API_BASE_URL);
+
+/**
+ * A second client with its own token key, for a session that must never share a token (or a 401
+ * handler) with `apiClient`: the broker sign-in lives beside the admin one in the same app.
+ */
+export function createApiClient(tokenKey: string): ApiClient {
+  return new ApiClient(API_BASE_URL, tokenKey);
+}
 
 export type { ApiClient };
