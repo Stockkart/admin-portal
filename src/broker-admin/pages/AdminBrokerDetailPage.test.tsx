@@ -16,10 +16,37 @@ const api = vi.hoisted(() => ({
   revealKyc: vi.fn(),
   ruleChanges: vi.fn(),
   resendInvite: vi.fn(),
+  rules: vi.fn(),
+  setPoolRule: vi.fn(),
+  setCommissionRule: vi.fn(),
+  setSellRights: vi.fn(),
+  list: vi.fn(),
 }));
 vi.mock('../api/brokerAdmin.api', () => ({ brokerAdminApi: api }));
+vi.mock('../../plan-admin/queries/admin.hooks', () => ({
+  useAdminPlansQuery: () => ({
+    data: [
+      { code: 'PRO', planName: 'Pro' },
+      { code: 'BASIC', planName: 'Basic' },
+    ],
+  }),
+}));
 
-beforeEach(() => api.ruleChanges.mockResolvedValue([]));
+const rules = (over = {}) => ({
+  brokerId: 'b1',
+  poolRule: { marginPct: 10, paymentBonusPct: 5, trainingBonusPct: 5 },
+  commissionRule: { marginCut: 20, paymentCut: 10, trainingCut: 10 },
+  sellRights: [{ planCode: 'PRO', maxDiscountPercent: 15 }],
+  effectiveSellRights: [],
+  updatedAt: null,
+  ...over,
+});
+
+beforeEach(() => {
+  api.ruleChanges.mockResolvedValue([]);
+  api.rules.mockResolvedValue(rules());
+  api.list.mockResolvedValue([]);
+});
 afterEach(() => {
   cleanup();
   Object.values(api).forEach((f) => f.mockReset());
@@ -117,5 +144,52 @@ describe('AdminBrokerDetailPage', () => {
     expect(await screen.findByText('poolRule.marginPct')).toBeInTheDocument();
     expect(screen.getByText('10')).toBeInTheDocument();
     expect(screen.getByText('12')).toBeInTheDocument();
+  });
+
+  it('top-level brokers get the pool form, saved through the API', async () => {
+    api.setPoolRule.mockResolvedValue(rules());
+    show(broker({ status: 'APPROVED', parentBrokerId: null }));
+    const margin = await screen.findByLabelText('Margin %');
+    fireEvent.change(margin, { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save pool rule' }));
+    await waitFor(() =>
+      expect(api.setPoolRule).toHaveBeenCalledWith('b1', {
+        marginPct: 12,
+        paymentBonusPct: 5,
+        trainingBonusPct: 5,
+      }),
+    );
+  });
+
+  it('shows the API message when the server refuses a pool rule', async () => {
+    api.setPoolRule.mockRejectedValue(new Error('Pool is below what children were given'));
+    show(broker({ status: 'APPROVED', parentBrokerId: null }));
+    await screen.findByLabelText('Margin %');
+    fireEvent.click(screen.getByRole('button', { name: 'Save pool rule' }));
+    expect(await screen.findByText('Pool is below what children were given')).toBeInTheDocument();
+  });
+
+  it('child brokers get the commission form instead', async () => {
+    show(broker({ status: 'APPROVED', parentBrokerId: 'p1' }));
+    expect(await screen.findByLabelText('Margin cut %')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Margin %')).toBeNull();
+  });
+
+  it('lists catalogue plans in the sell rights editor and saves', async () => {
+    api.setSellRights.mockResolvedValue(rules());
+    show(broker({ status: 'APPROVED' }));
+    expect(await screen.findByLabelText('Pro maximum discount %')).toHaveValue(15);
+    fireEvent.click(screen.getByRole('button', { name: 'Save sell rights' }));
+    await waitFor(() =>
+      expect(api.setSellRights).toHaveBeenCalledWith('b1', [
+        { planCode: 'PRO', maxDiscountPercent: 15 },
+      ]),
+    );
+  });
+
+  it('opens the move dialog for an approved broker', async () => {
+    show(broker({ status: 'APPROVED' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Move broker' }));
+    expect(await screen.findByText('Move Asha')).toBeInTheDocument();
   });
 });

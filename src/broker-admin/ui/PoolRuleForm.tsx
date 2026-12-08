@@ -1,0 +1,60 @@
+import { useState } from 'react';
+import { Alert, Button, Inline, Stack } from '@inventory-platform/ui-kit';
+import { toPoolRule, toText } from '../forms/ruleForms';
+import type { PoolRule } from '../model/types';
+import { PercentField } from './PercentField';
+
+export function PoolRuleForm({
+  initial,
+  onSubmit,
+  busy,
+  error,
+}: {
+  initial: PoolRule | null;
+  onSubmit: (rule: PoolRule) => void;
+  busy?: boolean;
+  error?: string | null;
+}) {
+  const [text, setText] = useState({
+    marginPct: toText(initial?.marginPct),
+    paymentBonusPct: toText(initial?.paymentBonusPct),
+    trainingBonusPct: toText(initial?.trainingBonusPct),
+  });
+  const [formError, setFormError] = useState<string | null>(null);
+  const set = (key: keyof typeof text) => (value: string) => setText({ ...text, [key]: value });
+
+  const submit = () => {
+    const rule = toPoolRule(text);
+    setFormError(typeof rule === 'string' ? rule : null);
+    if (typeof rule !== 'string') onSubmit(rule);
+  };
+
+  return (
+    <Stack gap="md">
+      {formError ?? error ? <Alert variant="danger">{formError ?? error}</Alert> : null}
+      <Inline gap="md" flexWrap align="end">
+        <PercentField
+          label="Margin %"
+          value={text.marginPct}
+          onChange={set('marginPct')}
+          disabled={busy}
+        />
+        <PercentField
+          label="Payment bonus %"
+          value={text.paymentBonusPct}
+          onChange={set('paymentBonusPct')}
+          disabled={busy}
+        />
+        <PercentField
+          label="Training bonus %"
+          value={text.trainingBonusPct}
+          onChange={set('trainingBonusPct')}
+          disabled={busy}
+        />
+        <Button variant="solid" loading={busy} disabled={busy} onClick={submit}>
+          Save pool rule
+        </Button>
+      </Inline>
+    </Stack>
+  );
+}

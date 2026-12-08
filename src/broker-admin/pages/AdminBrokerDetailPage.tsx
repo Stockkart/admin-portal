@@ -32,7 +32,9 @@ import {
   useSetWithdrawalsBlockedMutation,
   useSuspendBrokerMutation,
 } from '../queries/hooks';
+import { BrokerRulesPanel } from '../ui/BrokerRulesPanel';
 import { KycRevealDialog } from '../ui/KycRevealDialog';
+import { MoveBrokerDialog } from '../ui/MoveBrokerDialog';
 
 type Action = 'reject' | 'suspend' | 'reinstate' | 'block' | 'unblock';
 
@@ -105,6 +107,7 @@ export function AdminBrokerDetailPage() {
   const blocked = useSetWithdrawalsBlockedMutation();
   const [dialog, setDialog] = useState<Action | null>(null);
   const [revealing, setRevealing] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const broker: BrokerResponse | undefined = query.data;
@@ -162,9 +165,14 @@ export function AdminBrokerDetailPage() {
               </Button>
             ) : null}
             {broker.status === 'APPROVED' ? (
-              <Button variant="outline" onClick={() => setDialog('suspend')}>
-                Suspend
-              </Button>
+              <>
+                <Button variant="outline" onClick={() => setDialog('suspend')}>
+                  Suspend
+                </Button>
+                <Button variant="outline" onClick={() => setMoving(true)}>
+                  Move broker
+                </Button>
+              </>
             ) : null}
             {broker.status === 'SUSPENDED' ? (
               <Button variant="outline" onClick={() => setDialog('reinstate')}>
@@ -229,6 +237,9 @@ export function AdminBrokerDetailPage() {
           </Stack>
         </CardBody>
       </Card>
+      {broker.status === 'APPROVED' || broker.status === 'SUSPENDED' ? (
+        <BrokerRulesPanel brokerId={id} topLevel={broker.parentBrokerId === null} />
+      ) : null}
       <RuleHistory id={id} />
 
       <ReasonDialog
@@ -240,6 +251,9 @@ export function AdminBrokerDetailPage() {
         onConfirm={confirm}
         onClose={close}
       />
+      {moving ? (
+        <MoveBrokerDialog brokerId={id} brokerName={broker.name} onClose={() => setMoving(false)} />
+      ) : null}
       {revealing ? <KycRevealDialog brokerId={id} onClose={() => setRevealing(false)} /> : null}
     </Stack>
   );
