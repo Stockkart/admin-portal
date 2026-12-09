@@ -40,15 +40,16 @@ describe('PoolRuleForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it('blocks payment plus training above 100', () => {
+  it('leaves payment plus training above 100 to the server', () => {
     const onSubmit = setup();
     type('Payment bonus %', '60');
     type('Training bonus %', '50');
     save();
-    expect(
-      screen.getByText('Payment bonus and training bonus together cannot exceed 100.'),
-    ).toBeInTheDocument();
-    expect(onSubmit).not.toHaveBeenCalled();
+    expect(onSubmit).toHaveBeenCalledWith({
+      marginPct: 10,
+      paymentBonusPct: 60,
+      trainingBonusPct: 50,
+    });
   });
 
   it('blocks empty and negative values', () => {

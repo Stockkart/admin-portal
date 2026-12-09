@@ -17,9 +17,7 @@ export function toPoolRule(text: Record<keyof PoolRule, string>): PoolRule | str
   if (marginPct === null) return range('Margin');
   if (paymentBonusPct === null) return range('Payment bonus');
   if (trainingBonusPct === null) return range('Training bonus');
-  if (paymentBonusPct + trainingBonusPct > 100) {
-    return 'Payment bonus and training bonus together cannot exceed 100.';
-  }
+  // The sum of payment and training bonus is checked by the server; its message is shown as is.
   return { marginPct, paymentBonusPct, trainingBonusPct };
 }
 
