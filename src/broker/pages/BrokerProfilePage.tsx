@@ -6,6 +6,7 @@ import {
   CardBody,
   CenteredLoader,
   FormField,
+  Inline,
   Input,
   PageHeader,
   Stack,
@@ -14,23 +15,32 @@ import {
 import { useNotify } from '@inventory-platform/session';
 import {
   brokerErrorMessage,
-  toBankRequest,
+  kycFormFrom,
+  toKycChangeRequest,
   toKycRequest,
-  type BankForm,
   type KycForm,
 } from '../forms/brokerForms';
 import {
   useBrokerMeQuery,
-  usePendingBankChangeQuery,
-  useRequestBankChangeMutation,
+  usePendingKycChangeQuery,
+  useRequestKycChangeMutation,
   useSubmitKycMutation,
 } from '../queries/hooks';
 import { isLimitedBroker } from '../session/brokerGuard';
 import { BankFields } from '../ui/BankFields';
+import { KycChangeTable } from '../ui/KycChangeTable';
 import { KycSummary } from '../ui/KycSummary';
+import type { BrokerKyc, KycChangeResponse } from '../model/types';
 
-const EMPTY_BANK: BankForm = { holder: '', bank: '', account: '', ifsc: '' };
-const EMPTY_KYC: KycForm = { address: '', qualification: '', aadhaar: '', ...EMPTY_BANK };
+const EMPTY_KYC: KycForm = {
+  address: '',
+  qualification: '',
+  aadhaar: '',
+  holder: '',
+  bank: '',
+  account: '',
+  ifsc: '',
+};
 
 function KycFormCard() {
   const submitKyc = useSubmitKycMutation();
@@ -90,48 +100,98 @@ function KycFormCard() {
   );
 }
 
-function BankChangeCard() {
-  const pending = usePendingBankChangeQuery().data;
-  const request = useRequestBankChangeMutation();
-  const [form, setForm] = useState<BankForm>(EMPTY_BANK);
+function PendingChange({ change }: { change: KycChangeResponse }) {
+  return (
+    <Alert variant="info">
+      <Stack gap="sm">
+        <Text weight="semibold">Waiting for approval ({change.status})</Text>
+        <KycChangeTable change={change} />
+        <Text>
+          Your details stay as they are until it is approved. Sending a new request replaces this
+          one.
+        </Text>
+      </Stack>
+    </Alert>
+  );
+}
+
+function KycChangeForm({ kyc, onDone }: { kyc: BrokerKyc; onDone: () => void }) {
+  const request = useRequestKycChangeMutation();
+  const [form, setForm] = useState<KycForm>(() => kycFormFrom(kyc));
   const [formError, setFormError] = useState<string | null>(null);
   const error = formError ?? (request.error ? brokerErrorMessage(request.error) : null);
 
   const submit = () => {
-    const body = toBankRequest(form);
+    const body = toKycChangeRequest(form, kyc);
     setFormError(typeof body === 'string' ? body : null);
     if (typeof body === 'string') return;
     request.mutate(body, {
       onSuccess: () => {
-        setForm(EMPTY_BANK);
-        useNotify.success('Bank change requested.');
+        useNotify.success('Change requested.');
+        onDone();
       },
     });
   };
 
   return (
+    <Stack gap="md">
+      {error ? <Alert variant="danger">{error}</Alert> : null}
+      <FormField label="Address" htmlFor="kyc-address">
+        <Input
+          id="kyc-address"
+          value={form.address}
+          onChange={(e) => setForm({ ...form, address: e.target.value })}
+        />
+      </FormField>
+      <FormField label="Qualification" htmlFor="kyc-qualification">
+        <Input
+          id="kyc-qualification"
+          value={form.qualification}
+          onChange={(e) => setForm({ ...form, qualification: e.target.value })}
+        />
+      </FormField>
+      <FormField label="Aadhaar number" htmlFor="kyc-aadhaar">
+        <Input
+          id="kyc-aadhaar"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="leave empty to keep"
+          value={form.aadhaar}
+          onChange={(e) => setForm({ ...form, aadhaar: e.target.value })}
+        />
+      </FormField>
+      <BankFields form={form} onChange={setForm} disabled={request.isPending} keepBlank />
+      <Inline gap="sm">
+        <Button variant="solid" loading={request.isPending} onClick={submit}>
+          Send change request
+        </Button>
+        <Button variant="outline" disabled={request.isPending} onClick={onDone}>
+          Cancel
+        </Button>
+      </Inline>
+    </Stack>
+  );
+}
+
+/** Submitted KYC is read-only. Changes go through a request that an admin approves. */
+function KycChangeCard({ kyc }: { kyc: BrokerKyc }) {
+  const pending = usePendingKycChangeQuery(true).data;
+  const [editing, setEditing] = useState(false);
+  return (
     <Card>
       <CardBody>
         <Stack gap="md">
-          <Text weight="semibold">Change bank account</Text>
-          {pending ? (
-            <Alert variant="info">
-              <Stack gap="xs">
-                <Text>
-                  {pending.holderName}, {pending.bankName}, {pending.accountMasked}, {pending.ifsc}
-                </Text>
-                <Text>
-                  This change is waiting for approval. Withdrawals use your current account until
-                  then.
-                </Text>
-              </Stack>
-            </Alert>
-          ) : null}
-          {error ? <Alert variant="danger">{error}</Alert> : null}
-          <BankFields form={form} onChange={setForm} disabled={request.isPending} />
-          <Button variant="solid" loading={request.isPending} onClick={submit}>
-            Request bank change
-          </Button>
+          <Text weight="semibold">Change your details</Text>
+          {pending ? <PendingChange change={pending} /> : null}
+          {editing ? (
+            <KycChangeForm kyc={kyc} onDone={() => setEditing(false)} />
+          ) : (
+            <Inline>
+              <Button variant="solid" onClick={() => setEditing(true)}>
+                Request change
+              </Button>
+            </Inline>
+          )}
         </Stack>
       </CardBody>
     </Card>
@@ -154,7 +214,13 @@ export function BrokerProfilePage() {
           </CardBody>
         </Card>
       ) : null}
-      {isLimitedBroker(me.status) ? <KycFormCard /> : <BankChangeCard />}
+      {me.kyc?.submittedAt ? (
+        isLimitedBroker(me.status) ? null : (
+          <KycChangeCard kyc={me.kyc} />
+        )
+      ) : isLimitedBroker(me.status) ? (
+        <KycFormCard />
+      ) : null}
     </Stack>
   );
 }

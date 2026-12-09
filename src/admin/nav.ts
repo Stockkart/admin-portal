@@ -41,6 +41,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { path: ADMIN_PATHS.brokerReviews, label: 'Broker sale reviews', icon: BadgeCheck },
   { path: ADMIN_PATHS.brokerTraining, label: 'Broker training', icon: GraduationCap },
   { path: ADMIN_PATHS.brokerWithdrawals, label: 'Broker withdrawals', icon: Banknote },
-  { path: ADMIN_PATHS.brokerBankChanges, label: 'Broker bank changes', icon: Landmark },
+  { path: ADMIN_PATHS.brokerKycChanges, label: 'Broker KYC changes', icon: Landmark },
   { path: ADMIN_PATHS.admins, label: 'Admins', icon: Users },
 ];

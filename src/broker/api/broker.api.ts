@@ -4,10 +4,9 @@ import { BROKER_TOKEN_STORAGE_KEY, clearBrokerToken } from '../session/brokerTok
 import type {
   BrokerAcceptInviteRequest,
   BrokerBalance,
-  BrokerBankChangeResponse,
-  BrokerBankRequest,
   BrokerChangePasswordRequest,
   BrokerInviteRequest,
+  BrokerKycChangeRequest,
   BrokerKycRequest,
   BrokerLoginRequest,
   BrokerLoginResponse,
@@ -23,6 +22,7 @@ import type {
   BrokerWithdrawalResponse,
   CommissionRule,
   EarningRow,
+  KycChangeResponse,
   SellRight,
 } from '../model/types';
 import { normaliseRules } from '../model/rules';
@@ -58,8 +58,8 @@ export const brokerApi = {
   changePassword: (body: BrokerChangePasswordRequest) => post<unknown>(E.CHANGE_PASSWORD, body),
 
   submitKyc: (body: BrokerKycRequest) => put<BrokerResponse>(E.KYC, body),
-  requestBankChange: (body: BrokerBankRequest) => put<BrokerBankChangeResponse>(E.BANK, body),
-  pendingBankChange: () => get<BrokerBankChangeResponse | null>(E.BANK),
+  requestKycChange: (body: BrokerKycChangeRequest) => put<KycChangeResponse>(E.KYC_CHANGE, body),
+  pendingKycChange: () => get<KycChangeResponse | null>(E.KYC_CHANGE),
 
   network: () => get<BrokerTreeNode[]>(E.NETWORK),
   invite: (body: BrokerInviteRequest) => post<BrokerResponse>(E.INVITES, body),

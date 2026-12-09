@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { maskedKyc, me } from '../testing/fixtures';
+import { kycChange, maskedKyc, me } from '../testing/fixtures';
 import { renderBroker } from '../testing/renderBroker';
 import { BrokerProfilePage } from './BrokerProfilePage';
 
 const api = vi.hoisted(() => ({
   me: vi.fn(),
   submitKyc: vi.fn(),
-  requestBankChange: vi.fn(),
-  pendingBankChange: vi.fn(),
+  requestKycChange: vi.fn(),
+  pendingKycChange: vi.fn(),
 }));
 vi.mock('../api/broker.api', () => ({
   brokerApi: api,
@@ -17,7 +17,7 @@ vi.mock('../api/broker.api', () => ({
 }));
 beforeEach(() => {
   localStorage.setItem('stockkart.broker.token', 't');
-  api.pendingBankChange.mockResolvedValue(null);
+  api.pendingKycChange.mockResolvedValue(null);
 });
 afterEach(() => {
   cleanup();
@@ -97,20 +97,63 @@ describe('BrokerProfilePage KYC', () => {
   });
 });
 
-describe('BrokerProfilePage bank change', () => {
-  it('approved brokers change the bank account through a request, not the KYC form', async () => {
+const openChangeForm = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'Request change' }));
+  await screen.findByLabelText(/^Address/);
+};
+const send = () => fireEvent.click(screen.getByRole('button', { name: 'Send change request' }));
+
+describe('BrokerProfilePage KYC change', () => {
+  it('shows submitted KYC read-only, with no KYC form', async () => {
     api.me.mockResolvedValue(me({ kyc: maskedKyc }));
-    api.requestBankChange.mockResolvedValue({});
     renderBroker(<BrokerProfilePage />);
     expect(await screen.findByText('••••6621')).toBeInTheDocument();
-    expect(screen.queryByLabelText(/^Aadhaar number/)).toBeNull();
-    fill(/^Account holder/, 'Asha K');
+    expect(screen.getByText('XXXX-XXXX-1234')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Address/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Submit KYC' })).toBeNull();
+  });
+
+  it('pre-fills non-secret values and leaves Aadhaar and account empty', async () => {
+    api.me.mockResolvedValue(me({ kyc: maskedKyc }));
+    renderBroker(<BrokerProfilePage />);
+    await openChangeForm();
+    expect(screen.getByLabelText(/^Address/)).toHaveValue('12 MG Road');
+    expect(screen.getByLabelText(/^Bank name/)).toHaveValue('HDFC');
+    expect(screen.getByLabelText(/^Aadhaar number/)).toHaveValue('');
+    expect(screen.getByLabelText(/^Aadhaar number/)).toHaveAttribute(
+      'placeholder',
+      'leave empty to keep',
+    );
+    expect(screen.getByLabelText(/^Account number/)).toHaveValue('');
+    expect(screen.getByLabelText(/^Account number/)).toHaveAttribute(
+      'placeholder',
+      'leave empty to keep',
+    );
+  });
+
+  it('sends only the changed fields', async () => {
+    api.me.mockResolvedValue(me({ kyc: maskedKyc }));
+    api.requestKycChange.mockResolvedValue(kycChange({ address: '9 Park St' }));
+    renderBroker(<BrokerProfilePage />);
+    await openChangeForm();
+    fill(/^Address/, '9 Park St');
+    send();
+    await waitFor(() =>
+      expect(api.requestKycChange).toHaveBeenCalledWith({ address: '9 Park St' }),
+    );
+  });
+
+  it('sends all four bank fields together', async () => {
+    api.me.mockResolvedValue(me({ kyc: maskedKyc }));
+    api.requestKycChange.mockResolvedValue(kycChange());
+    renderBroker(<BrokerProfilePage />);
+    await openChangeForm();
     fill(/^Bank name/, 'ICICI');
     fill(/^Account number/, '998877665544');
     fill(/^IFSC/, 'ICIC0000001');
-    fireEvent.click(screen.getByRole('button', { name: 'Request bank change' }));
+    send();
     await waitFor(() =>
-      expect(api.requestBankChange).toHaveBeenCalledWith({
+      expect(api.requestKycChange).toHaveBeenCalledWith({
         bankHolderName: 'Asha K',
         bankName: 'ICICI',
         bankAccountNumber: '998877665544',
@@ -119,18 +162,44 @@ describe('BrokerProfilePage bank change', () => {
     );
   });
 
-  it('shows a pending change, masked, and the old account stays in use', async () => {
+  it('blocks a partial bank change and an empty change before calling the API', async () => {
     api.me.mockResolvedValue(me({ kyc: maskedKyc }));
-    api.pendingBankChange.mockResolvedValue({
-      id: 'c1',
-      holderName: 'Asha K',
-      bankName: 'ICICI',
-      accountMasked: '••••9999',
-      ifsc: 'ICIC0000001',
-      status: 'PENDING',
-    });
     renderBroker(<BrokerProfilePage />);
-    expect(await screen.findByText(/••••9999/)).toBeInTheDocument();
-    expect(screen.getByText(/waiting for approval/i)).toBeInTheDocument();
+    await openChangeForm();
+    send();
+    expect(screen.getByText('Change at least one detail.')).toBeInTheDocument();
+    fill(/^Bank name/, 'ICICI');
+    send();
+    expect(screen.getByText('Account number must be 9 to 18 digits.')).toBeInTheDocument();
+    expect(api.requestKycChange).not.toHaveBeenCalled();
+  });
+
+  it('shows the server message verbatim', async () => {
+    api.me.mockResolvedValue(me({ kyc: maskedKyc }));
+    api.requestKycChange.mockRejectedValue(new Error('Your change is under review.'));
+    renderBroker(<BrokerProfilePage />);
+    await openChangeForm();
+    fill(/^Address/, '9 Park St');
+    send();
+    expect(await screen.findByText('Your change is under review.')).toBeInTheDocument();
+  });
+
+  it('shows the pending request, requested against current, and says a new one replaces it', async () => {
+    api.me.mockResolvedValue(me({ kyc: maskedKyc }));
+    api.pendingKycChange.mockResolvedValue(kycChange());
+    renderBroker(<BrokerProfilePage />);
+    expect(await screen.findByText('••••9999')).toBeInTheDocument();
+    expect(screen.getByText('ICICI')).toBeInTheDocument();
+    expect(screen.getByText(/Waiting for approval/i)).toBeInTheDocument();
+    expect(screen.getByText(/replaces/i)).toBeInTheDocument();
+  });
+
+  it('gives a brokers still awaiting approval read-only details and no change button', async () => {
+    api.me.mockResolvedValue(me({ status: 'PENDING', kyc: maskedKyc }));
+    renderBroker(<BrokerProfilePage />);
+    expect(await screen.findByText('••••6621')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Request change' })).toBeNull();
+    expect(screen.queryByLabelText(/^Address/)).toBeNull();
+    expect(api.pendingKycChange).not.toHaveBeenCalled();
   });
 });

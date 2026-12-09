@@ -3,7 +3,7 @@ import type { ApiResponse } from '@inventory-platform/contracts';
 import { selectAdminTokenStorage } from '../../admin/session/adminToken';
 import type {
   AdminInviteRequest,
-  BrokerBankChangeResponse,
+  KycChangeResponse,
   BrokerResponse,
   BrokerRulesResponse,
   BrokerStatus,
@@ -63,10 +63,10 @@ export const brokerAdminApi = {
     put<BrokerRulesResponse>(E.SELL_RIGHTS(id), { sellRights }).then(normaliseRules),
   ruleChanges: (id: string) => get<RuleChange[]>(E.RULE_CHANGES(id)),
 
-  bankChanges: (status = 'PENDING') => get<BrokerBankChangeResponse[]>(E.BANK_CHANGES, { status }),
-  approveBankChange: (id: string) => post<BrokerBankChangeResponse>(E.BANK_CHANGE_APPROVE(id)),
-  rejectBankChange: (id: string, reason: string) =>
-    post<BrokerBankChangeResponse>(E.BANK_CHANGE_REJECT(id), { reason }),
+  kycChanges: (status = 'PENDING') => get<KycChangeResponse[]>(E.KYC_CHANGES, { status }),
+  approveKycChange: (id: string) => post<KycChangeResponse>(E.KYC_CHANGE_APPROVE(id)),
+  rejectKycChange: (id: string, reason: string) =>
+    post<KycChangeResponse>(E.KYC_CHANGE_REJECT(id), { reason }),
 
   ledger: (filter: { brokerId?: string; orderId?: string }) =>
     get<{ rows: LedgerRow[] }>(E.LEDGER, compact(filter)),

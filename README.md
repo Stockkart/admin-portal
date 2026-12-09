@@ -43,7 +43,7 @@ app/                  React Router app: root.tsx, routes.ts, styles.css
 src/admin/            admin sign-in, password flows, admin users, layout and session guard
 src/plan-admin/       plan tools: MIS, referrals, vouchers, campaigns, catalogue
 src/broker-admin/     admin side of the broker network: brokers, tree, rules, move, sale reviews,
-                      training, withdrawals, bank changes (`/brokers`, `/broker-*`)
+                      training, withdrawals, KYC changes (`/brokers`, `/broker-*`; `/broker-bank-changes` redirects)
 src/broker/           the brokers' own app under `/broker`: sign-in, invite, profile and KYC, network,
                       vouchers, earnings, withdrawals
 src/audit/            read-only audit pages: shops, transactions, wallet, users, with CSV export
@@ -75,6 +75,9 @@ Admins and brokers sign in separately on the same site and never share a session
 - KYC and bank numbers are shown exactly as the API masks them. The admin "Reveal full numbers"
   action calls the API on click, shows the plain values in a dialog and keeps them out of the query
   cache; closing the dialog drops them.
+- Submitted KYC is read-only. A broker changes it with a change request (profile page); an admin
+  approves or rejects it on the KYC changes page. Only the changed fields are sent, and the four
+  bank fields go together.
 
 ## Shared code
 

@@ -1,5 +1,5 @@
 import type {
-  BrokerBankChangeResponse,
+  KycChangeResponse,
   BrokerResponse,
   BrokerRulesResponse,
   BrokerStatus,
@@ -11,7 +11,7 @@ import type {
 } from '../../broker/model/types';
 
 export type {
-  BrokerBankChangeResponse,
+  KycChangeResponse,
   BrokerResponse,
   BrokerRulesResponse,
   BrokerStatus,

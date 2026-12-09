@@ -46,6 +46,7 @@ export default [
     route('broker-reviews', `${BROKER_ADMIN}/broker-reviews.tsx`),
     route('broker-training', `${BROKER_ADMIN}/broker-training.tsx`),
     route('broker-withdrawals', `${BROKER_ADMIN}/broker-withdrawals.tsx`),
+    route('broker-kyc-changes', `${BROKER_ADMIN}/broker-kyc-changes.tsx`),
     route('broker-bank-changes', `${BROKER_ADMIN}/broker-bank-changes.tsx`),
   ]),
 ] satisfies RouteConfig;

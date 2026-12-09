@@ -9,7 +9,7 @@ export const brokerAdminKeys = {
   detail: (id: string) => [...base.all, 'detail', id] as const,
   rules: (id: string) => [...base.all, 'rules', id] as const,
   ruleChanges: (id: string) => [...base.all, 'rule-changes', id] as const,
-  bankChanges: () => [...base.all, 'bank-changes'] as const,
+  kycChanges: () => [...base.all, 'kyc-changes'] as const,
   ledger: (brokerId: string, orderId: string) =>
     [...base.all, 'ledger', brokerId, orderId] as const,
   reviews: () => [...base.all, 'reviews'] as const,

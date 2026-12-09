@@ -1,4 +1,9 @@
-import type { BrokerBankRequest, BrokerKycRequest } from '../model/types';
+import type {
+  BrokerBankRequest,
+  BrokerKycChangeRequest,
+  BrokerKyc,
+  BrokerKycRequest,
+} from '../model/types';
 import { adminErrorMessage } from '../../admin/forms/adminForms';
 
 /** API error text as the API wrote it (never reworded); the same helper the admin screens use. */
@@ -63,4 +68,45 @@ export function toKycRequest(form: KycForm): BrokerKycRequest | string {
   const bank = toBankRequest(form);
   if (typeof bank === 'string') return bank;
   return { address, qualification, aadhaarNumber, ...bank };
+}
+
+/** Change form start: non-secret current values filled in; Aadhaar and account stay empty. */
+export function kycFormFrom(kyc: BrokerKyc): KycForm {
+  return {
+    address: kyc.address ?? '',
+    qualification: kyc.qualification ?? '',
+    aadhaar: '',
+    holder: kyc.bankHolderName ?? '',
+    bank: kyc.bankName ?? '',
+    account: '',
+    ifsc: kyc.ifsc ?? '',
+  };
+}
+
+/** Only what differs from `current`. Any bank field changed sends all four. */
+export function toKycChangeRequest(
+  form: KycForm,
+  current: BrokerKyc,
+): BrokerKycChangeRequest | string {
+  const request: BrokerKycChangeRequest = {};
+  const address = form.address.trim();
+  const qualification = form.qualification.trim();
+  if (address !== (current.address ?? '')) request.address = address;
+  if (qualification !== (current.qualification ?? '')) request.qualification = qualification;
+  if (form.aadhaar.trim()) {
+    const aadhaarNumber = form.aadhaar.replace(/\s/g, '');
+    if (!/^\d{12}$/.test(aadhaarNumber)) return 'Aadhaar number must be 12 digits.';
+    request.aadhaarNumber = aadhaarNumber;
+  }
+  const bankChanged =
+    form.account.trim() !== '' ||
+    form.holder.trim() !== (current.bankHolderName ?? '') ||
+    form.bank.trim() !== (current.bankName ?? '') ||
+    form.ifsc.trim().toUpperCase() !== (current.ifsc ?? '');
+  if (bankChanged) {
+    const bank = toBankRequest(form);
+    if (typeof bank === 'string') return bank;
+    Object.assign(request, bank);
+  }
+  return Object.keys(request).length ? request : 'Change at least one detail.';
 }

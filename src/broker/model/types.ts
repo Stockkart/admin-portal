@@ -61,18 +61,29 @@ export type BrokerBankRequest = Omit<
   'address' | 'qualification' | 'aadhaarNumber'
 >;
 
-export interface BrokerBankChangeResponse {
+/** Only the fields being changed are sent; the four bank fields go together or not at all. */
+export type BrokerKycChangeRequest = Partial<BrokerKycRequest>;
+
+export interface KycChangeResponse {
   id: string;
   brokerId: string;
-  brokerName: string;
-  holderName: string;
-  bankName: string;
-  accountMasked: string;
-  ifsc: string;
-  status: string;
+  /** Set on the admin list only. */
+  brokerName: string | null;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
   rejectReason: string | null;
   requestedAt: string;
   decidedAt: string | null;
+  /** Requested values; null when that field is not part of the request. */
+  address: string | null;
+  qualification: string | null;
+  aadhaarMasked: string | null;
+  holderName: string | null;
+  bankName: string | null;
+  accountMasked: string | null;
+  ifsc: string | null;
+  currentAddress: string | null;
+  currentQualification: string | null;
+  currentAadhaarMasked: string | null;
   currentHolderName: string | null;
   currentBankName: string | null;
   currentAccountMasked: string | null;

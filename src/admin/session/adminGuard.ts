@@ -20,7 +20,7 @@ export const ADMIN_PATHS = {
   brokerReviews: '/broker-reviews',
   brokerTraining: '/broker-training',
   brokerWithdrawals: '/broker-withdrawals',
-  brokerBankChanges: '/broker-bank-changes',
+  brokerKycChanges: '/broker-kyc-changes',
 } as const;
 
 export type AdminSessionStatus = 'idle' | 'loading' | 'ready' | 'error' | 'unavailable';

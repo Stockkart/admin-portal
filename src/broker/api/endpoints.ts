@@ -7,7 +7,7 @@ export const BROKER_ENDPOINTS = {
   ME: '/broker/auth/me',
   CHANGE_PASSWORD: '/broker/auth/change-password',
   KYC: '/broker/me/kyc',
-  BANK: '/broker/me/bank',
+  KYC_CHANGE: '/broker/me/kyc-change',
   MY_RULES: '/broker/me/rules',
   NETWORK: '/broker/network',
   CHILD_RULES: (id: string) => `/broker/network/${id}/rules`,

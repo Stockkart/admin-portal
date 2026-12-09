@@ -2,9 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { brokerApi } from '../api/broker.api';
 import { clearBrokerToken, setBrokerToken } from '../session/brokerToken';
 import type {
-  BrokerBankRequest,
   BrokerChangePasswordRequest,
   BrokerInviteRequest,
+  BrokerKycChangeRequest,
   BrokerKycRequest,
   BrokerResetPasswordRequest,
   BrokerVoucherCreateRequest,
@@ -68,15 +68,19 @@ export function useSubmitKycMutation() {
   });
 }
 
-export function usePendingBankChangeQuery() {
-  return useQuery({ queryKey: brokerKeys.pendingBank(), queryFn: brokerApi.pendingBankChange });
+export function usePendingKycChangeQuery(enabled: boolean) {
+  return useQuery({
+    queryKey: brokerKeys.pendingKycChange(),
+    queryFn: brokerApi.pendingKycChange,
+    enabled,
+  });
 }
 
-export function useRequestBankChangeMutation() {
+export function useRequestKycChangeMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: BrokerBankRequest) => brokerApi.requestBankChange(body),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: brokerKeys.pendingBank() }),
+    mutationFn: (body: BrokerKycChangeRequest) => brokerApi.requestKycChange(body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: brokerKeys.pendingKycChange() }),
   });
 }
 

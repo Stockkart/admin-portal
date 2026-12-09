@@ -2,9 +2,9 @@ export const BROKER_ADMIN_ENDPOINTS = {
   BROKERS: '/admin/brokers',
   INVITE: '/admin/brokers/invite',
   TREE: '/admin/brokers/tree',
-  BANK_CHANGES: '/admin/brokers/bank-changes',
-  BANK_CHANGE_APPROVE: (id: string) => `/admin/brokers/bank-changes/${id}/approve`,
-  BANK_CHANGE_REJECT: (id: string) => `/admin/brokers/bank-changes/${id}/reject`,
+  KYC_CHANGES: '/admin/brokers/kyc-changes',
+  KYC_CHANGE_APPROVE: (id: string) => `/admin/brokers/kyc-changes/${id}/approve`,
+  KYC_CHANGE_REJECT: (id: string) => `/admin/brokers/kyc-changes/${id}/reject`,
   BROKER: (id: string) => `/admin/brokers/${id}`,
   RESEND_INVITE: (id: string) => `/admin/brokers/${id}/resend-invite`,
   ACTION: (id: string, action: 'approve' | 'reject' | 'suspend' | 'reinstate') =>

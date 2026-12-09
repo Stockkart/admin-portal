@@ -69,12 +69,11 @@ export const useSetCommissionRuleMutation = () =>
 export const useSetSellRightsMutation = () =>
   useWrite((v: { id: string; rights: SellRight[] }) => api.setSellRights(v.id, v.rights));
 
-export const useBankChangesQuery = () =>
-  useQuery({ queryKey: keys.bankChanges(), queryFn: () => api.bankChanges() });
-export const useApproveBankChangeMutation = () =>
-  useWrite((id: string) => api.approveBankChange(id));
-export const useRejectBankChangeMutation = () =>
-  useWrite((v: { id: string; reason: string }) => api.rejectBankChange(v.id, v.reason));
+export const useKycChangesQuery = () =>
+  useQuery({ queryKey: keys.kycChanges(), queryFn: () => api.kycChanges() });
+export const useApproveKycChangeMutation = () => useWrite((id: string) => api.approveKycChange(id));
+export const useRejectKycChangeMutation = () =>
+  useWrite((v: { id: string; reason: string }) => api.rejectKycChange(v.id, v.reason));
 
 export const useBrokerReviewsQuery = () =>
   useQuery({ queryKey: keys.reviews(), queryFn: api.reviews });
