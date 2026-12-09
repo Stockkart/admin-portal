@@ -27,13 +27,13 @@ export function SellRightsEditor({
   error,
 }: {
   plans: PlanOption[];
-  initial: SellRight[];
+  initial: SellRight[] | null;
   onSubmit: (rights: SellRight[]) => void;
   busy?: boolean;
   error?: string | null;
 }) {
   const [rows, setRows] = useState(
-    initial.map((r) => ({ planCode: r.planCode, percent: toText(r.maxDiscountPercent) })),
+    (initial ?? []).map((r) => ({ planCode: r.planCode, percent: toText(r.maxDiscountPercent) })),
   );
   const [pick, setPick] = useState('');
   const [formError, setFormError] = useState<string | null>(null);

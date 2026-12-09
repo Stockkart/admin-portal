@@ -20,6 +20,7 @@ import type {
   RuleChange,
   SellRight,
 } from '../model/types';
+import { normaliseRules } from '../../broker/model/rules';
 import { BROKER_ADMIN_ENDPOINTS as E } from './endpoints';
 
 // These calls always carry the admin token, never the broker one (that lives in its own client).
@@ -53,12 +54,13 @@ export const brokerAdminApi = {
   move: (id: string, body: MoveRequest) => post<BrokerResponse>(E.MOVE(id), body),
   revealKyc: (id: string) => post<KycReveal>(E.KYC_REVEAL(id)),
 
-  rules: (id: string) => get<BrokerRulesResponse>(E.RULES(id)),
-  setPoolRule: (id: string, body: PoolRule) => put<BrokerRulesResponse>(E.POOL_RULE(id), body),
+  rules: (id: string) => get<BrokerRulesResponse>(E.RULES(id)).then(normaliseRules),
+  setPoolRule: (id: string, body: PoolRule) =>
+    put<BrokerRulesResponse>(E.POOL_RULE(id), body).then(normaliseRules),
   setCommissionRule: (id: string, body: CommissionRule) =>
-    put<BrokerRulesResponse>(E.COMMISSION_RULE(id), body),
+    put<BrokerRulesResponse>(E.COMMISSION_RULE(id), body).then(normaliseRules),
   setSellRights: (id: string, sellRights: SellRight[]) =>
-    put<BrokerRulesResponse>(E.SELL_RIGHTS(id), { sellRights }),
+    put<BrokerRulesResponse>(E.SELL_RIGHTS(id), { sellRights }).then(normaliseRules),
   ruleChanges: (id: string) => get<RuleChange[]>(E.RULE_CHANGES(id)),
 
   bankChanges: (status = 'PENDING') => get<BrokerBankChangeResponse[]>(E.BANK_CHANGES, { status }),

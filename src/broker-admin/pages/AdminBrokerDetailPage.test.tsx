@@ -187,6 +187,15 @@ describe('AdminBrokerDetailPage', () => {
     );
   });
 
+  it('opens the rules forms when the broker has no rules record yet', async () => {
+    api.rules.mockResolvedValue(
+      rules({ poolRule: null, commissionRule: null, sellRights: null, effectiveSellRights: null }),
+    );
+    show(broker({ status: 'APPROVED' }));
+    expect(await screen.findByText('No plans allowed yet.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Margin %')).toBeInTheDocument();
+  });
+
   it('opens the move dialog for an approved broker', async () => {
     show(broker({ status: 'APPROVED' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Move broker' }));

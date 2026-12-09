@@ -25,6 +25,7 @@ import type {
   EarningRow,
   SellRight,
 } from '../model/types';
+import { normaliseRules } from '../model/rules';
 import { BROKER_ENDPOINTS as E } from './endpoints';
 
 /** Its own client: broker token only, broker 401 handler only. The admin client is never used here. */
@@ -65,12 +66,12 @@ export const brokerApi = {
   invites: () => get<BrokerResponse[]>(E.INVITES),
   resendInvite: (id: string) => post<BrokerResponse>(E.INVITE_RESEND(id)),
 
-  myRules: () => get<BrokerRulesResponse>(E.MY_RULES),
-  childRules: (id: string) => get<BrokerRulesResponse>(E.CHILD_RULES(id)),
+  myRules: () => get<BrokerRulesResponse>(E.MY_RULES).then(normaliseRules),
+  childRules: (id: string) => get<BrokerRulesResponse>(E.CHILD_RULES(id)).then(normaliseRules),
   setChildCommission: (id: string, body: CommissionRule) =>
-    put<BrokerRulesResponse>(E.CHILD_COMMISSION(id), body),
+    put<BrokerRulesResponse>(E.CHILD_COMMISSION(id), body).then(normaliseRules),
   setChildSellRights: (id: string, sellRights: SellRight[]) =>
-    put<BrokerRulesResponse>(E.CHILD_SELL_RIGHTS(id), { sellRights }),
+    put<BrokerRulesResponse>(E.CHILD_SELL_RIGHTS(id), { sellRights }).then(normaliseRules),
 
   notices: () => get<BrokerNotice[]>(E.NOTICES),
   readNotice: (id: string) => post<null>(E.NOTICE_READ(id)),

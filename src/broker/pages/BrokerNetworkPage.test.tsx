@@ -113,7 +113,14 @@ describe('BrokerNetworkPage', () => {
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(await within(dialog).findByRole('button', { name: 'Save commission rule' }));
     expect(await within(dialog).findByText('Cut is above your own share')).toBeInTheDocument();
-    api.setChildCommission.mockResolvedValue({});
+    api.setChildCommission.mockResolvedValue({
+      brokerId: 'c1',
+      poolRule: null,
+      commissionRule: { marginCut: 20, paymentCut: 10, trainingCut: 10 },
+      sellRights: [],
+      effectiveSellRights: [],
+      updatedAt: null,
+    });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save commission rule' }));
     await waitFor(() =>
       expect(api.setChildCommission).toHaveBeenLastCalledWith('c1', {
@@ -124,9 +131,40 @@ describe('BrokerNetworkPage', () => {
     );
   });
 
+  it('opens a child with no rules record yet', async () => {
+    api.network.mockResolvedValue(tree);
+    api.myRules.mockResolvedValue({
+      brokerId: 'me1',
+      poolRule: null,
+      commissionRule: null,
+      sellRights: null,
+      effectiveSellRights: null,
+      updatedAt: null,
+    });
+    api.childRules.mockResolvedValue({
+      brokerId: 'c1',
+      poolRule: null,
+      commissionRule: null,
+      sellRights: null,
+      effectiveSellRights: null,
+      updatedAt: null,
+    });
+    renderBroker(<BrokerNetworkPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit rules for Chetan' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('No plans allowed yet.')).toBeInTheDocument();
+  });
+
   it('offers only the plans the broker may sell when editing a child sell rights', async () => {
     api.network.mockResolvedValue(tree);
-    api.setChildSellRights.mockResolvedValue({});
+    api.setChildSellRights.mockResolvedValue({
+      brokerId: 'c1',
+      poolRule: null,
+      commissionRule: null,
+      sellRights: [],
+      effectiveSellRights: [],
+      updatedAt: null,
+    });
     renderBroker(<BrokerNetworkPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Edit rules for Chetan' }));
     const dialog = await screen.findByRole('dialog');

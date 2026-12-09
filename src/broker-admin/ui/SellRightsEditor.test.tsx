@@ -61,6 +61,17 @@ describe('SellRightsEditor', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('treats missing rights as an empty list', () => {
+    render(
+      <SellRightsEditor
+        plans={plans}
+        initial={null}
+        onSubmit={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('No plans allowed yet.')).toBeInTheDocument();
+  });
+
   it('shows the API refusal', () => {
     setup('Higher than the parent allows');
     expect(screen.getByText('Higher than the parent allows')).toBeInTheDocument();
