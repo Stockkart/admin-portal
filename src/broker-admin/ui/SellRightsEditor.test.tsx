@@ -62,13 +62,7 @@ describe('SellRightsEditor', () => {
   });
 
   it('treats missing rights as an empty list', () => {
-    render(
-      <SellRightsEditor
-        plans={plans}
-        initial={null}
-        onSubmit={vi.fn()}
-      />,
-    );
+    render(<SellRightsEditor plans={plans} initial={null} onSubmit={vi.fn()} />);
     expect(screen.getByText('No plans allowed yet.')).toBeInTheDocument();
   });
 

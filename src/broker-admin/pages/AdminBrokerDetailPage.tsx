@@ -33,6 +33,7 @@ import {
   useSuspendBrokerMutation,
 } from '../queries/hooks';
 import { BrokerRulesPanel } from '../ui/BrokerRulesPanel';
+import { BrokerLedgerPanel } from '../ui/BrokerLedgerPanel';
 import { KycRevealDialog } from '../ui/KycRevealDialog';
 import { MoveBrokerDialog } from '../ui/MoveBrokerDialog';
 
@@ -240,6 +241,7 @@ export function AdminBrokerDetailPage() {
       {broker.status === 'APPROVED' || broker.status === 'SUSPENDED' ? (
         <BrokerRulesPanel brokerId={id} topLevel={broker.parentBrokerId === null} />
       ) : null}
+      <BrokerLedgerPanel brokerId={id} />
       <RuleHistory id={id} />
 
       <ReasonDialog

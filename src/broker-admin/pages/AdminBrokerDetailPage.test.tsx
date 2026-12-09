@@ -21,6 +21,7 @@ const api = vi.hoisted(() => ({
   setCommissionRule: vi.fn(),
   setSellRights: vi.fn(),
   list: vi.fn(),
+  ledger: vi.fn(),
 }));
 vi.mock('../api/brokerAdmin.api', () => ({ brokerAdminApi: api }));
 vi.mock('../../plan-admin/queries/admin.hooks', () => ({
@@ -46,6 +47,7 @@ beforeEach(() => {
   api.ruleChanges.mockResolvedValue([]);
   api.rules.mockResolvedValue(rules());
   api.list.mockResolvedValue([]);
+  api.ledger.mockResolvedValue({ rows: [] });
 });
 afterEach(() => {
   cleanup();
@@ -194,6 +196,26 @@ describe('AdminBrokerDetailPage', () => {
     show(broker({ status: 'APPROVED' }));
     expect(await screen.findByText('No plans allowed yet.')).toBeInTheDocument();
     expect(screen.getByLabelText('Margin %')).toBeInTheDocument();
+  });
+
+  it('shows the broker ledger rows', async () => {
+    api.ledger.mockResolvedValue({
+      rows: [
+        {
+          id: 'r1',
+          orderId: 'o9',
+          kind: 'EARNING',
+          part: 'MARGIN',
+          amount: 250,
+          state: 'HELD',
+          note: null,
+          createdAt: '2026-12-02T10:00:00Z',
+        },
+      ],
+    });
+    show(broker({ status: 'APPROVED' }));
+    expect(await screen.findByText('₹250.00')).toBeInTheDocument();
+    expect(api.ledger).toHaveBeenCalledWith({ brokerId: 'b1', orderId: undefined });
   });
 
   it('opens the move dialog for an approved broker', async () => {

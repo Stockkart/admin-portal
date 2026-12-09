@@ -27,6 +27,11 @@ export const useBrokerDetailQuery = (id: string) =>
   useQuery({ queryKey: keys.detail(id), queryFn: () => api.get(id) });
 export const useBrokerRulesAdminQuery = (id: string) =>
   useQuery({ queryKey: keys.rules(id), queryFn: () => api.rules(id) });
+export const useBrokerLedgerQuery = (brokerId: string, orderId?: string) =>
+  useQuery({
+    queryKey: keys.ledger(brokerId, orderId ?? ''),
+    queryFn: () => api.ledger({ brokerId, orderId }),
+  });
 export const useRuleChangesQuery = (id: string) =>
   useQuery({ queryKey: keys.ruleChanges(id), queryFn: () => api.ruleChanges(id) });
 
