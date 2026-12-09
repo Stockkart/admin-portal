@@ -75,6 +75,8 @@ export default tseslint.config(
     files: [
       'src/admin/**/*.{ts,tsx}',
       'src/plan-admin/**/*.{ts,tsx}',
+      'src/broker/**/*.{ts,tsx}',
+      'src/broker-admin/**/*.{ts,tsx}',
       'src/shared/shell/**/*.{ts,tsx}',
     ],
     rules: {

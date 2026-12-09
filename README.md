@@ -1,7 +1,8 @@
 # StockKart Admin Portal
 
 The staff-only admin app for StockKart: admin sign-in and password flows, admin users, and the
-plan tools (revenue MIS, referral operations, vouchers, sale campaigns, plans and add-ons).
+plan tools (revenue MIS, referral operations, vouchers, sale campaigns, plans and add-ons), plus the
+broker network: admin screens to onboard and pay brokers, and the brokers' own pages under `/broker`.
 
 It is a static single-page app: React 19, React Router 7 (framework mode, `ssr: false`), Vite,
 TanStack Query, Zustand and Vitest. It talks to the StockKart API and has no server of its own.
@@ -41,6 +42,10 @@ pnpm preview        # serve the production build on http://localhost:4500
 app/                  React Router app: root.tsx, routes.ts, styles.css
 src/admin/            admin sign-in, password flows, admin users, layout and session guard
 src/plan-admin/       plan tools: MIS, referrals, vouchers, campaigns, catalogue
+src/broker-admin/     admin side of the broker network: brokers, tree, rules, move, sale reviews,
+                      training, withdrawals, KYC changes (`/brokers`, `/broker-*`; `/broker-bank-changes` redirects)
+src/broker/           the brokers' own app under `/broker`: sign-in, invite, profile and KYC, network,
+                      vouchers, earnings, withdrawals
 src/audit/            read-only audit pages: shops, transactions, wallet, users, with CSV export
 src/shared/           code shared with the shop app (see below)
   ui-kit/             design system components, tokens and CSS modules
@@ -54,6 +59,25 @@ public/               static files (logo)
 
 Routes are declared in `app/routes.ts`. Tests sit beside their source as `<Source>.test.ts`.
 Pure logic tests run in node; tests under a `ui/` folder run in jsdom.
+
+## Two sessions, one site
+
+Admins and brokers sign in separately on the same site and never share a session.
+
+- Admin token: `stockkart_admin_token`, sent only to `/api/v1/admin/...` (the shared `apiClient`).
+- Broker token: `stockkart.broker.token`, sent only to `/api/v1/broker/...` through its own client
+  (`createApiClient` in `src/shared/api-client`, used by `src/broker/api/broker.api.ts`).
+- A 401 on a broker call clears only the broker token and goes to `/broker/login`; a 401 on an admin
+  call clears only the admin token. Neither signs the other out.
+- Broker pages sit under `/broker` (public: `login`, `accept-invite`, `forgot-password`,
+  `reset-password`). A broker who is not yet approved sees only `profile` and `awaiting-approval`.
+  Admin nav items never show for a broker, and broker nav never shows for an admin.
+- KYC and bank numbers are shown exactly as the API masks them. The admin "Reveal full numbers"
+  action calls the API on click, shows the plain values in a dialog and keeps them out of the query
+  cache; closing the dialog drops them.
+- Submitted KYC is read-only. A broker changes it with a change request (profile page); an admin
+  approves or rejects it on the KYC changes page. Only the changed fields are sent, and the four
+  bank fields go together.
 
 ## Shared code
 
