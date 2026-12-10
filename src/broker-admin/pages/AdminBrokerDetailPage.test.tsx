@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
   revealKyc: vi.fn(),
   ruleChanges: vi.fn(),
   resendInvite: vi.fn(),
+  resetLink: vi.fn(),
   rules: vi.fn(),
   setPoolRule: vi.fn(),
   setCommissionRule: vi.fn(),
@@ -222,5 +223,28 @@ describe('AdminBrokerDetailPage', () => {
     show(broker({ status: 'APPROVED' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Move broker' }));
     expect(await screen.findByText('Move Asha')).toBeInTheDocument();
+  });
+
+  it('detailCopyResetLinkShowsLinkAndWarning', async () => {
+    api.resetLink.mockResolvedValue({
+      link: 'https://x.in/reset?token=zzz',
+      expiresAt: '2026-12-10T10:00:00Z',
+    });
+    show(broker({ status: 'APPROVED' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy reset link' }));
+    await waitFor(() => expect(api.resetLink).toHaveBeenCalledWith('b1'));
+    expect(await screen.findByLabelText('Link')).toHaveValue('https://x.in/reset?token=zzz');
+    expect(
+      screen.getByText(/Anyone with this link can set this broker's password/),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the invite link a resend returns', async () => {
+    api.resendInvite.mockResolvedValue(
+      broker({ status: 'INVITED', inviteLink: 'https://x.in/inv' }),
+    );
+    show(broker({ status: 'INVITED' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Resend invite' }));
+    expect(await screen.findByLabelText('Link')).toHaveValue('https://x.in/inv');
   });
 });

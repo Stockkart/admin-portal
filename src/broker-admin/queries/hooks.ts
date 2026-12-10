@@ -38,6 +38,9 @@ export const useRuleChangesQuery = (id: string) =>
 export const useInviteBrokerMutation = () =>
   useWrite((body: AdminInviteRequest) => api.invite(body));
 export const useResendBrokerInviteMutation = () => useWrite((id: string) => api.resendInvite(id));
+/** The link only lives in the mutation result shown on screen; reset() drops it. */
+export const useBrokerResetLink = () =>
+  useMutation({ mutationFn: (id: string) => api.resetLink(id), gcTime: 0 });
 export const useApproveBrokerMutation = () => useWrite((id: string) => api.approve(id));
 export const useRejectBrokerMutation = () =>
   useWrite((v: { id: string; reason: string }) => api.reject(v.id, v.reason));

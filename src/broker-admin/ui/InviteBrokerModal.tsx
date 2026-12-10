@@ -1,12 +1,16 @@
 import { useState } from 'react';
-import { Alert, Button, FormField, Input, Modal, Stack } from '@inventory-platform/ui-kit';
+import { Alert, Button, FormField, Input, Modal, Stack, Text } from '@inventory-platform/ui-kit';
 import { EmailInput } from '../../admin/ui/EmailInput';
 import { errorText } from '../forms/brokerAdminForms';
-import type { AdminInviteRequest } from '../model/types';
+import type { AdminInviteRequest, BrokerResponse } from '../model/types';
+import { CopyLinkBox } from './CopyLinkBox';
 
 /** Any invite call: the admin one (top-level) or a broker inviting a child. */
 export interface InviteMutation {
-  mutate: (body: AdminInviteRequest, options: { onSuccess: () => void }) => void;
+  mutate: (
+    body: AdminInviteRequest,
+    options: { onSuccess: (broker: BrokerResponse) => void },
+  ) => void;
   isPending: boolean;
   error: unknown;
 }
@@ -23,6 +27,7 @@ export function InviteBrokerModal({
 }) {
   const [form, setForm] = useState({ name: '', phone: '', email: '' });
   const [formError, setFormError] = useState<string | null>(null);
+  const [link, setLink] = useState<string | null>(null);
   const error = formError ?? (invite.error ? errorText(invite.error) : null);
 
   const submit = () => {
@@ -35,7 +40,9 @@ export function InviteBrokerModal({
       return setFormError('Enter the name, phone and email.');
     }
     setFormError(null);
-    invite.mutate(request, { onSuccess: onClose });
+    invite.mutate(request, {
+      onSuccess: (broker) => (broker.inviteLink ? setLink(broker.inviteLink) : onClose()),
+    });
   };
 
   const field = (key: keyof typeof form, label: string) => (
@@ -57,6 +64,25 @@ export function InviteBrokerModal({
       )}
     </FormField>
   );
+
+  if (link) {
+    return (
+      <Modal open onClose={onClose} size="md">
+        <Modal.Header title={title} onClose={onClose} />
+        <Modal.Body>
+          <Stack gap="md">
+            <Text>The invite email was not sent. Send this link to the broker yourself.</Text>
+            <CopyLinkBox link={link} />
+          </Stack>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="solid" onClick={onClose}>
+            Done
+          </Button>
+        </Modal.Footer>
+      </Modal>
+    );
+  }
 
   return (
     <Modal open onClose={invite.isPending ? undefined : onClose} size="md">

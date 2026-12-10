@@ -11,6 +11,7 @@ import {
   Stack,
   Text,
 } from '@inventory-platform/ui-kit';
+import { CopyLinkBox } from '../../broker-admin/ui/CopyLinkBox';
 import { brokerStatusBadge } from '../../broker-admin/forms/brokerAdminForms';
 import { InviteBrokerModal } from '../../broker-admin/ui/InviteBrokerModal';
 import { brokerErrorMessage } from '../forms/brokerForms';
@@ -49,6 +50,14 @@ export function BrokerNetworkPage() {
       />
       {network.isError ? <Alert variant="danger">{brokerErrorMessage(network.error)}</Alert> : null}
       {resend.error ? <Alert variant="danger">{brokerErrorMessage(resend.error)}</Alert> : null}
+      {resend.data?.inviteLink ? (
+        <Alert variant="info">
+          <Stack gap="xs">
+            <Text>The invite email was not sent. Send this link to the broker yourself.</Text>
+            <CopyLinkBox link={resend.data.inviteLink} />
+          </Stack>
+        </Alert>
+      ) : null}
       <Card>
         <CardBody>
           {network.data && network.data.length === 0 ? (

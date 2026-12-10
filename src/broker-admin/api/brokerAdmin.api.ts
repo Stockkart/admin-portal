@@ -39,6 +39,7 @@ const compact = (params: Record<string, string | undefined>) =>
 export const brokerAdminApi = {
   invite: (body: AdminInviteRequest) => post<BrokerResponse>(E.INVITE, body),
   resendInvite: (id: string) => post<BrokerResponse>(E.RESEND_INVITE(id)),
+  resetLink: (id: string) => post<{ link: string; expiresAt: string }>(E.RESET_LINK(id)),
   list: (status?: BrokerStatus) => get<BrokerResponse[]>(E.BROKERS, compact({ status })),
   tree: () => get<BrokerTreeNode[]>(E.TREE),
   get: (id: string) => get<BrokerResponse>(E.BROKER(id)),

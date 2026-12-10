@@ -171,4 +171,26 @@ describe('BrokerNetworkPage', () => {
     fireEvent.click(await within(dialog).findByLabelText('Add plan'));
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['PRO']);
   });
+
+  it('networkPageChildInviteShowsLink', async () => {
+    api.network.mockResolvedValue([]);
+    api.invite.mockResolvedValue(me({ status: 'INVITED', inviteLink: 'https://x.in/accept?t=1' }));
+    renderBroker(<BrokerNetworkPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Invite a broker' }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'Dev' } });
+    fireEvent.change(within(dialog).getByLabelText(/^Phone/), { target: { value: '9822222222' } });
+    fireEvent.change(within(dialog).getByLabelText(/^Email/), { target: { value: 'dev@x.in' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Send invite' }));
+    expect(await within(dialog).findByLabelText('Link')).toHaveValue('https://x.in/accept?t=1');
+  });
+
+  it('shows the link a resend returns', async () => {
+    api.network.mockResolvedValue([]);
+    api.invites.mockResolvedValue([me({ id: 'i1', name: 'Dev', status: 'INVITED' })]);
+    api.resendInvite.mockResolvedValue(me({ inviteLink: 'https://x.in/again' }));
+    renderBroker(<BrokerNetworkPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Resend invite to Dev' }));
+    expect(await screen.findByLabelText('Link')).toHaveValue('https://x.in/again');
+  });
 });

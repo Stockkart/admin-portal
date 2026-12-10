@@ -25,6 +25,7 @@ import { brokerStatusBadge, errorText, formatDateTime, orDash } from '../forms/b
 import {
   useApproveBrokerMutation,
   useBrokerDetailQuery,
+  useBrokerResetLink,
   useReinstateBrokerMutation,
   useRejectBrokerMutation,
   useResendBrokerInviteMutation,
@@ -32,6 +33,7 @@ import {
   useSetWithdrawalsBlockedMutation,
   useSuspendBrokerMutation,
 } from '../queries/hooks';
+import { CopyLinkBox } from '../ui/CopyLinkBox';
 import { BrokerRulesPanel } from '../ui/BrokerRulesPanel';
 import { BrokerLedgerPanel } from '../ui/BrokerLedgerPanel';
 import { KycRevealDialog } from '../ui/KycRevealDialog';
@@ -102,6 +104,7 @@ export function AdminBrokerDetailPage() {
   const query = useBrokerDetailQuery(id);
   const approve = useApproveBrokerMutation();
   const resend = useResendBrokerInviteMutation();
+  const resetLink = useBrokerResetLink();
   const reject = useRejectBrokerMutation();
   const suspend = useSuspendBrokerMutation();
   const reinstate = useReinstateBrokerMutation();
@@ -181,6 +184,16 @@ export function AdminBrokerDetailPage() {
               </Button>
             ) : null}
             <Button
+              variant="outline"
+              loading={resetLink.isPending}
+              onClick={() => {
+                setActionError(null);
+                resetLink.mutate(id, { onError: (e) => setActionError(errorText(e)) });
+              }}
+            >
+              Copy reset link
+            </Button>
+            <Button
               variant="ghost"
               onClick={() => setDialog(broker.withdrawalsBlocked ? 'unblock' : 'block')}
             >
@@ -190,6 +203,25 @@ export function AdminBrokerDetailPage() {
         }
       />
       {actionError ? <Alert variant="danger">{actionError}</Alert> : null}
+      {resend.data?.inviteLink ? (
+        <Alert variant="info">
+          <Stack gap="xs">
+            <Text>The invite email was not sent. Send this link to the broker yourself.</Text>
+            <CopyLinkBox link={resend.data.inviteLink} />
+          </Stack>
+        </Alert>
+      ) : null}
+      {resetLink.data ? (
+        <Alert variant="warning">
+          <Stack gap="xs">
+            <Text>
+              Anyone with this link can set this broker&apos;s password. It works for 1 hour and
+              replaces any earlier link.
+            </Text>
+            <CopyLinkBox link={resetLink.data.link} />
+          </Stack>
+        </Alert>
+      ) : null}
       <Card>
         <CardBody>
           <Stack gap="md">
