@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Inline, Stack } from '@inventory-platform/ui-kit';
+import { Alert, Button, Inline, Stack, Text } from '@inventory-platform/ui-kit';
 import { toPoolRule, toText } from '../forms/ruleForms';
 import type { PoolRule } from '../model/types';
 import { PercentField } from './PercentField';
@@ -32,6 +32,11 @@ export function PoolRuleForm({
   return (
     <Stack gap="md">
       {formError ?? error ? <Alert variant="danger">{formError ?? error}</Alert> : null}
+      <Text variant="caption" color="secondary">
+        Pool = (sale price − base price) × Margin + base price × Payment bonus + base price ×
+        Training bonus, before GST. Payment bonus and Training bonus together cannot be more than
+        100%.
+      </Text>
       <Inline gap="md" flexWrap align="end">
         <PercentField
           label="Margin %"
