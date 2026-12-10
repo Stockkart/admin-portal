@@ -55,6 +55,9 @@ export function BrokerNetworkPage() {
           <Stack gap="xs">
             <Text>The invite email was not sent. Send this link to the broker yourself.</Text>
             <CopyLinkBox link={resend.data.inviteLink} />
+            <Button size="sm" variant="ghost" onClick={() => resend.reset()}>
+              Hide link
+            </Button>
           </Stack>
         </Alert>
       ) : null}
@@ -118,7 +121,10 @@ export function BrokerNetworkPage() {
         <InviteBrokerModal
           title="Invite a broker"
           invite={invite}
-          onClose={() => setInviting(false)}
+          onClose={() => {
+            invite.reset();
+            setInviting(false);
+          }}
         />
       ) : null}
       {editing ? (

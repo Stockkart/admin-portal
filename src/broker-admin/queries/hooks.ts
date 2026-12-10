@@ -12,10 +12,11 @@ import type {
 import { brokerAdminKeys as keys } from './keys';
 
 /** Any write can change statuses, counts and queues, so every broker-admin query is refetched. */
-function useWrite<V, R>(fn: (v: V) => Promise<R>) {
+function useWrite<V, R>(fn: (v: V) => Promise<R>, gcTime?: number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: fn,
+    gcTime,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
   });
 }
@@ -36,8 +37,9 @@ export const useRuleChangesQuery = (id: string) =>
   useQuery({ queryKey: keys.ruleChanges(id), queryFn: () => api.ruleChanges(id) });
 
 export const useInviteBrokerMutation = () =>
-  useWrite((body: AdminInviteRequest) => api.invite(body));
-export const useResendBrokerInviteMutation = () => useWrite((id: string) => api.resendInvite(id));
+  useWrite((body: AdminInviteRequest) => api.invite(body), 0); // result may hold a link
+export const useResendBrokerInviteMutation = () =>
+  useWrite((id: string) => api.resendInvite(id), 0);
 /** The link only lives in the mutation result shown on screen; reset() drops it. */
 export const useBrokerResetLink = () =>
   useMutation({ mutationFn: (id: string) => api.resetLink(id), gcTime: 0 });

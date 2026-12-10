@@ -247,4 +247,38 @@ describe('AdminBrokerDetailPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Resend invite' }));
     expect(await screen.findByLabelText('Link')).toHaveValue('https://x.in/inv');
   });
+
+  it('hides a resend link on dismiss and shows no box without a link', async () => {
+    api.resendInvite.mockResolvedValueOnce(broker({ status: 'INVITED' }));
+    show(broker({ status: 'INVITED' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Resend invite' }));
+    await waitFor(() => expect(api.resendInvite).toHaveBeenCalledTimes(1));
+    expect(screen.queryByLabelText('Link')).toBeNull();
+    api.resendInvite.mockResolvedValueOnce(broker({ inviteLink: 'https://x.in/inv' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Resend invite' }));
+    expect(await screen.findByLabelText('Link')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Resend again' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Hide link' }));
+    await waitFor(() => expect(screen.queryByLabelText('Link')).toBeNull());
+  });
+
+  it('drops the link when another broker is opened', async () => {
+    api.resetLink.mockResolvedValue({ link: 'https://x.in/r', expiresAt: '2026-12-10T10:00:00Z' });
+    api.get.mockResolvedValue(broker({ status: 'APPROVED', parentBrokerId: 'b2' }));
+    renderAdmin(<AdminBrokerDetailPage />, '/brokers/b1', '/brokers/:id');
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy reset link' }));
+    expect(await screen.findByLabelText('Link')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'Open parent' }));
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('b2'));
+    expect(screen.queryByLabelText('Link')).toBeNull();
+  });
+
+  it('offers the reset link only once a password exists', async () => {
+    show(broker({ status: 'INVITED' }));
+    await screen.findByRole('button', { name: 'Resend invite' });
+    expect(screen.queryByRole('button', { name: 'Copy reset link' })).toBeNull();
+    cleanup();
+    show(broker({ status: 'APPROVED' }));
+    expect(await screen.findByRole('button', { name: 'Copy reset link' })).toBeInTheDocument();
+  });
 });
