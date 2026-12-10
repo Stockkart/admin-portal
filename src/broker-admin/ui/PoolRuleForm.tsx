@@ -3,14 +3,19 @@ import { Alert, Button, Inline, Stack, Text } from '@inventory-platform/ui-kit';
 import { toPoolRule, toText } from '../forms/ruleForms';
 import type { PoolRule } from '../model/types';
 import { PercentField } from './PercentField';
+import { PoolPreview } from './PoolPreview';
+import type { PlanOption } from './SellRightsEditor';
 
 export function PoolRuleForm({
   initial,
+  plans = [],
   onSubmit,
   busy,
   error,
 }: {
   initial: PoolRule | null;
+  /** Plans offered in the worked example; none hides it. */
+  plans?: PlanOption[];
   onSubmit: (rule: PoolRule) => void;
   busy?: boolean;
   error?: string | null;
@@ -60,6 +65,7 @@ export function PoolRuleForm({
           Save pool rule
         </Button>
       </Inline>
+      {plans.length > 0 ? <PoolPreview plans={plans} rule={toPoolRule(text)} /> : null}
     </Stack>
   );
 }

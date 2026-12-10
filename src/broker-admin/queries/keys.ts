@@ -8,6 +8,8 @@ export const brokerAdminKeys = {
   tree: () => [...base.all, 'tree'] as const,
   detail: (id: string) => [...base.all, 'detail', id] as const,
   rules: (id: string) => [...base.all, 'rules', id] as const,
+  poolPreview: (planCode: string, rule: object) =>
+    [...base.all, 'pool-preview', planCode, rule] as const,
   ruleChanges: (id: string) => [...base.all, 'rule-changes', id] as const,
   kycChanges: () => [...base.all, 'kyc-changes'] as const,
   ledger: (brokerId: string, orderId: string) =>
