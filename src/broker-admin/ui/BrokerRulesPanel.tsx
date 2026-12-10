@@ -40,6 +40,7 @@ export function BrokerRulesPanel({ brokerId, topLevel }: { brokerId: string; top
               <PoolRuleForm
                 key={`pool-${version}`}
                 initial={data.poolRule}
+                plans={planOptions}
                 busy={setPool.isPending}
                 error={err(setPool)}
                 onSubmit={(body) => setPool.mutate({ id: brokerId, body })}

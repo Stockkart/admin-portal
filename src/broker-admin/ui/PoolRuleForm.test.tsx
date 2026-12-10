@@ -21,6 +21,14 @@ const type = (label: string, value: string) =>
 const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save pool rule' }));
 
 describe('PoolRuleForm', () => {
+  it('explains how the three percentages make the pool', () => {
+    setup();
+    expect(screen.getByText(/Pool = \(sale price − base price\) × Margin/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Payment bonus and Training bonus together cannot be more than 100%/),
+    ).toBeInTheDocument();
+  });
+
   it('submits the three percentages as numbers', () => {
     const onSubmit = setup();
     type('Margin %', '12.5');

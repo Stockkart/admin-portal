@@ -27,6 +27,14 @@ export const useBrokerDetailQuery = (id: string) =>
   useQuery({ queryKey: keys.detail(id), queryFn: () => api.get(id) });
 export const useBrokerRulesAdminQuery = (id: string) =>
   useQuery({ queryKey: keys.rules(id), queryFn: () => api.rules(id) });
+/** The worked example under the pool rule form; asks only with a plan and a rule that parsed. */
+export const usePoolPreviewQuery = (planCode: string, rule: PoolRule | null) =>
+  useQuery({
+    queryKey: keys.poolPreview(planCode, rule ?? {}),
+    queryFn: () => api.poolPreview(planCode, rule as PoolRule),
+    enabled: Boolean(planCode && rule),
+    retry: false,
+  });
 export const useBrokerLedgerQuery = (brokerId: string, orderId?: string) =>
   useQuery({
     queryKey: keys.ledger(brokerId, orderId ?? ''),

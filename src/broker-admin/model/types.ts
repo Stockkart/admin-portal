@@ -47,6 +47,20 @@ export interface NarrowedRight {
   newMax: number;
   removed: boolean;
 }
+/** One sale of a plan under a pool rule, as the API worked it out (amounts null when message is set). */
+export interface PoolPreviewResponse {
+  planCode: string;
+  planName: string;
+  shopPays: number;
+  saleExGst: number | null;
+  baseExGst: number | null;
+  margin: number | null;
+  payment: number | null;
+  training: number | null;
+  total: number | null;
+  message: string | null;
+}
+
 export interface MovePreview {
   brokersMoved: number;
   narrowedRights: NarrowedRight[];

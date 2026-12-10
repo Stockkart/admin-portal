@@ -16,6 +16,7 @@ import type {
   MoveRequest,
   PayWithdrawalRequest,
   PendingOrder,
+  PoolPreviewResponse,
   PoolRule,
   RuleChange,
   SellRight,
@@ -55,6 +56,13 @@ export const brokerAdminApi = {
   revealKyc: (id: string) => post<KycReveal>(E.KYC_REVEAL(id)),
 
   rules: (id: string) => get<BrokerRulesResponse>(E.RULES(id)).then(normaliseRules),
+  poolPreview: (planCode: string, rule: PoolRule) =>
+    get<PoolPreviewResponse>(E.POOL_PREVIEW, {
+      planCode,
+      marginPct: String(rule.marginPct),
+      paymentBonusPct: String(rule.paymentBonusPct),
+      trainingBonusPct: String(rule.trainingBonusPct),
+    }),
   setPoolRule: (id: string, body: PoolRule) =>
     put<BrokerRulesResponse>(E.POOL_RULE(id), body).then(normaliseRules),
   setCommissionRule: (id: string, body: CommissionRule) =>

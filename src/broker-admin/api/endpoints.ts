@@ -18,6 +18,7 @@ export const BROKER_ADMIN_ENDPOINTS = {
   COMMISSION_RULE: (id: string) => `/admin/brokers/${id}/commission-rule`,
   SELL_RIGHTS: (id: string) => `/admin/brokers/${id}/sell-rights`,
   RULE_CHANGES: (id: string) => `/admin/brokers/${id}/rule-changes`,
+  POOL_PREVIEW: '/admin/broker-pool-preview',
   LEDGER: '/admin/broker-ledger',
   REVIEWS: '/admin/broker-reviews',
   REVIEW_APPROVE: (orderId: string) => `/admin/broker-reviews/${orderId}/approve`,
