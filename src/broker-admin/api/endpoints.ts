@@ -6,6 +6,7 @@ export const BROKER_ADMIN_ENDPOINTS = {
   KYC_CHANGE_APPROVE: (id: string) => `/admin/brokers/kyc-changes/${id}/approve`,
   KYC_CHANGE_REJECT: (id: string) => `/admin/brokers/kyc-changes/${id}/reject`,
   BROKER: (id: string) => `/admin/brokers/${id}`,
+  RESET_LINK: (id: string) => `/admin/brokers/${id}/reset-link`,
   RESEND_INVITE: (id: string) => `/admin/brokers/${id}/resend-invite`,
   ACTION: (id: string, action: 'approve' | 'reject' | 'suspend' | 'reinstate') =>
     `/admin/brokers/${id}/${action}`,

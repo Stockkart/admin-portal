@@ -23,6 +23,8 @@ export interface BrokerResponse {
   parentBrokerId: string | null;
   withdrawalsBlocked: boolean;
   kyc: BrokerKyc | null;
+  /** Only present when the invite email could not be sent: the person sends it themselves. */
+  inviteLink?: string | null;
 }
 
 export interface BrokerLoginRequest {

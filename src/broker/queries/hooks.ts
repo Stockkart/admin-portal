@@ -93,6 +93,7 @@ export function useInviteChildMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: BrokerInviteRequest) => brokerApi.invite(body),
+    gcTime: 0, // the result may hold an invite link
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: brokerKeys.invites() });
       void queryClient.invalidateQueries({ queryKey: brokerKeys.network() });
@@ -104,6 +105,7 @@ export function useResendInviteMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => brokerApi.resendInvite(id),
+    gcTime: 0,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: brokerKeys.invites() }),
   });
 }

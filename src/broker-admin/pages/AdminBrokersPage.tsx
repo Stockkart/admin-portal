@@ -116,7 +116,15 @@ export function AdminBrokersPage() {
           </Stack>
         </CardBody>
       </Card>
-      {inviting ? <InviteBrokerModal invite={invite} onClose={() => setInviting(false)} /> : null}
+      {inviting ? (
+        <InviteBrokerModal
+          invite={invite}
+          onClose={() => {
+            invite.reset();
+            setInviting(false);
+          }}
+        />
+      ) : null}
     </Stack>
   );
 }

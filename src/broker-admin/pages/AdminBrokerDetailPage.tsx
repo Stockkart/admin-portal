@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
   Alert,
@@ -25,6 +25,7 @@ import { brokerStatusBadge, errorText, formatDateTime, orDash } from '../forms/b
 import {
   useApproveBrokerMutation,
   useBrokerDetailQuery,
+  useBrokerResetLink,
   useReinstateBrokerMutation,
   useRejectBrokerMutation,
   useResendBrokerInviteMutation,
@@ -32,6 +33,7 @@ import {
   useSetWithdrawalsBlockedMutation,
   useSuspendBrokerMutation,
 } from '../queries/hooks';
+import { CopyLinkBox } from '../ui/CopyLinkBox';
 import { BrokerRulesPanel } from '../ui/BrokerRulesPanel';
 import { BrokerLedgerPanel } from '../ui/BrokerLedgerPanel';
 import { KycRevealDialog } from '../ui/KycRevealDialog';
@@ -102,6 +104,7 @@ export function AdminBrokerDetailPage() {
   const query = useBrokerDetailQuery(id);
   const approve = useApproveBrokerMutation();
   const resend = useResendBrokerInviteMutation();
+  const resetLink = useBrokerResetLink();
   const reject = useRejectBrokerMutation();
   const suspend = useSuspendBrokerMutation();
   const reinstate = useReinstateBrokerMutation();
@@ -110,6 +113,13 @@ export function AdminBrokerDetailPage() {
   const [revealing, setRevealing] = useState(false);
   const [moving, setMoving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const { reset: resetResend } = resend;
+  const { reset: resetResetLink } = resetLink;
+  // The page is reused for another :id; never show one broker's link on another.
+  useEffect(() => {
+    resetResend();
+    resetResetLink();
+  }, [id, resetResend, resetResetLink]);
 
   const broker: BrokerResponse | undefined = query.data;
   if (query.isLoading) return <CenteredLoader />;
@@ -161,8 +171,13 @@ export function AdminBrokerDetailPage() {
               </>
             ) : null}
             {broker.status === 'INVITED' ? (
-              <Button variant="outline" loading={resend.isPending} onClick={() => run(resend)}>
-                Resend invite
+              <Button
+                variant="outline"
+                loading={resend.isPending}
+                disabled={resend.isPending}
+                onClick={() => run(resend)}
+              >
+                {resend.data?.inviteLink ? 'Resend again' : 'Resend invite'}
               </Button>
             ) : null}
             {broker.status === 'APPROVED' ? (
@@ -180,6 +195,19 @@ export function AdminBrokerDetailPage() {
                 Reinstate
               </Button>
             ) : null}
+            {broker.status !== 'INVITED' ? (
+              <Button
+                variant="outline"
+                loading={resetLink.isPending}
+                disabled={resetLink.isPending}
+                onClick={() => {
+                  setActionError(null);
+                  resetLink.mutate(id, { onError: (e) => setActionError(errorText(e)) });
+                }}
+              >
+                {resetLink.data ? 'Make a new reset link' : 'Copy reset link'}
+              </Button>
+            ) : null}
             <Button
               variant="ghost"
               onClick={() => setDialog(broker.withdrawalsBlocked ? 'unblock' : 'block')}
@@ -190,6 +218,31 @@ export function AdminBrokerDetailPage() {
         }
       />
       {actionError ? <Alert variant="danger">{actionError}</Alert> : null}
+      {resend.data?.inviteLink ? (
+        <Alert variant="info">
+          <Stack gap="xs">
+            <Text>The invite email was not sent. Send this link to the broker yourself.</Text>
+            <CopyLinkBox link={resend.data.inviteLink} />
+            <Button size="sm" variant="ghost" onClick={() => resend.reset()}>
+              Hide link
+            </Button>
+          </Stack>
+        </Alert>
+      ) : null}
+      {resetLink.data ? (
+        <Alert variant="warning">
+          <Stack gap="xs">
+            <Text>
+              Anyone with this link can set this broker&apos;s password. It works for 1 hour and
+              replaces any earlier link.
+            </Text>
+            <CopyLinkBox link={resetLink.data.link} />
+            <Button size="sm" variant="ghost" onClick={() => resetLink.reset()}>
+              Hide link
+            </Button>
+          </Stack>
+        </Alert>
+      ) : null}
       <Card>
         <CardBody>
           <Stack gap="md">

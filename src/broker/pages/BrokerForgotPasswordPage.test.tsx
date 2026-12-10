@@ -30,4 +30,12 @@ describe('BrokerForgotPasswordPage', () => {
     expect(await screen.findByText(/if that email belongs to a broker/i)).toBeInTheDocument();
     expect(forgotPassword).toHaveBeenCalledWith('b@x.in');
   });
+
+  it('forgotPageShowsAskAdminError', async () => {
+    forgotPassword.mockRejectedValue(new Error('Ask your admin for a reset link'));
+    renderBroker(<BrokerForgotPasswordPage />);
+    fireEvent.change(await screen.findByLabelText(/^Email/), { target: { value: 'b@x.in' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send reset link' }));
+    expect(await screen.findByText('Ask your admin for a reset link')).toBeInTheDocument();
+  });
 });
