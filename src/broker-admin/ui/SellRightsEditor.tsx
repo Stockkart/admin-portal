@@ -8,10 +8,17 @@ import {
   Input,
   Select,
   Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
   Text,
 } from '@inventory-platform/ui-kit';
 import { parsePercent, percentRangeMessage, toText } from '../forms/ruleForms';
 import type { SellRight } from '../model/types';
+import { SellRightCalc } from './SellRightCalc';
 
 export interface PlanOption {
   code: string;
@@ -25,12 +32,15 @@ export function SellRightsEditor({
   onSubmit,
   busy,
   error,
+  showCalc = false,
 }: {
   plans: PlanOption[];
   initial: SellRight[] | null;
   onSubmit: (rights: SellRight[]) => void;
   busy?: boolean;
   error?: string | null;
+  /** Adds the rupee working per row (discount, price after, highest allowed), asked of the API. */
+  showCalc?: boolean;
 }) {
   const [rows, setRows] = useState(
     (initial ?? []).map((r) => ({ planCode: r.planCode, percent: toText(r.maxDiscountPercent) })),
@@ -61,36 +71,65 @@ export function SellRightsEditor({
         The maximum discount is a percent of the plan&apos;s yearly price (GST included). A voucher
         can never take the plan below its base price, so a higher percent is refused when you save.
       </Text>
-      {rows.length === 0 ? <Text color="secondary">No plans allowed yet.</Text> : null}
-      {rows.map((row) => (
-        <Inline key={row.planCode} gap="md" align="end" flexWrap>
-          <Text weight="semibold">{nameOf(row.planCode)}</Text>
-          <FormField
-            label={`${nameOf(row.planCode)} maximum discount %`}
-            htmlFor={`sell-${row.planCode}`}
-          >
-            <Input
-              id={`sell-${row.planCode}`}
-              type="number"
-              min={0}
-              max={100}
-              step="any"
-              value={row.percent}
-              disabled={busy}
-              onChange={(e) =>
-                setRows(rows.map((r) => (r === row ? { ...r, percent: e.target.value } : r)))
-              }
-            />
-          </FormField>
-          <IconButton
-            label={`Remove ${nameOf(row.planCode)}`}
-            disabled={busy}
-            onClick={() => setRows(rows.filter((r) => r !== row))}
-          >
-            ×
-          </IconButton>
-        </Inline>
-      ))}
+      {rows.length === 0 ? (
+        <Text color="secondary">No plans allowed yet.</Text>
+      ) : (
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Plan</TableHeaderCell>
+              <TableHeaderCell>Maximum discount %</TableHeaderCell>
+              {showCalc ? (
+                <>
+                  <TableHeaderCell align="right">Discount</TableHeaderCell>
+                  <TableHeaderCell align="right">Price after discount</TableHeaderCell>
+                  <TableHeaderCell align="right">Highest allowed</TableHeaderCell>
+                </>
+              ) : null}
+              <TableHeaderCell>
+                <Text as="span" variant="caption">
+                  Remove
+                </Text>
+              </TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {rows.map((row) => (
+              <TableRow key={row.planCode}>
+                <TableCell>
+                  <Text weight="semibold">{nameOf(row.planCode)}</Text>
+                </TableCell>
+                <TableCell>
+                  <Input
+                    aria-label={`${nameOf(row.planCode)} maximum discount %`}
+                    type="number"
+                    min={0}
+                    max={100}
+                    step="any"
+                    value={row.percent}
+                    disabled={busy}
+                    onChange={(e) =>
+                      setRows(rows.map((r) => (r === row ? { ...r, percent: e.target.value } : r)))
+                    }
+                  />
+                </TableCell>
+                {showCalc ? (
+                  <SellRightCalc planCode={row.planCode} percent={parsePercent(row.percent)} />
+                ) : null}
+                <TableCell>
+                  <IconButton
+                    label={`Remove ${nameOf(row.planCode)}`}
+                    disabled={busy}
+                    onClick={() => setRows(rows.filter((r) => r !== row))}
+                  >
+                    ×
+                  </IconButton>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
       {chosen ? (
         <Inline gap="md" align="end" flexWrap>
           <FormField label="Add plan" htmlFor="sell-add-plan">

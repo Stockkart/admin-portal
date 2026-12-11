@@ -20,6 +20,7 @@ export const BROKER_ADMIN_ENDPOINTS = {
   SELL_RIGHTS: (id: string) => `/admin/brokers/${id}/sell-rights`,
   RULE_CHANGES: (id: string) => `/admin/brokers/${id}/rule-changes`,
   POOL_PREVIEW: '/admin/broker-pool-preview',
+  SELL_RIGHT_PREVIEW: '/admin/broker-sell-right-preview',
   LEDGER: '/admin/broker-ledger',
   REVIEWS: '/admin/broker-reviews',
   REVIEW_APPROVE: (orderId: string) => `/admin/broker-reviews/${orderId}/approve`,

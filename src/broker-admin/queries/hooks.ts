@@ -36,6 +36,14 @@ export const usePoolPreviewQuery = (planCode: string, rule: PoolRule | null) =>
     enabled: Boolean(planCode && rule),
     retry: false,
   });
+/** One sell right's rupee working; asks only once the percent parsed. */
+export const useSellRightPreviewQuery = (planCode: string, percent: number | null) =>
+  useQuery({
+    queryKey: keys.sellRightPreview(planCode, percent ?? -1),
+    queryFn: () => api.sellRightPreview(planCode, percent as number),
+    enabled: percent !== null,
+    retry: false,
+  });
 export const useBrokerLedgerQuery = (brokerId: string, orderId?: string) =>
   useQuery({
     queryKey: keys.ledger(brokerId, orderId ?? ''),

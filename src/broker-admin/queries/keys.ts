@@ -10,6 +10,8 @@ export const brokerAdminKeys = {
   rules: (id: string) => [...base.all, 'rules', id] as const,
   poolPreview: (planCode: string, rule: object) =>
     [...base.all, 'pool-preview', planCode, rule] as const,
+  sellRightPreview: (planCode: string, percent: number) =>
+    [...base.all, 'sell-right-preview', planCode, percent] as const,
   ruleChanges: (id: string) => [...base.all, 'rule-changes', id] as const,
   kycChanges: () => [...base.all, 'kyc-changes'] as const,
   ledger: (brokerId: string, orderId: string) =>

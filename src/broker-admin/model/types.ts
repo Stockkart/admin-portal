@@ -52,12 +52,30 @@ export interface PoolPreviewResponse {
   planCode: string;
   planName: string;
   shopPays: number;
+  basePrice: number | null;
+  gstRatePercent: number | null;
   saleExGst: number | null;
   baseExGst: number | null;
+  /** The sale above the base price, both before GST: what Margin % is taken of. */
+  aboveBase: number | null;
   margin: number | null;
   payment: number | null;
   training: number | null;
   total: number | null;
+  message: string | null;
+}
+
+/** A sell right's maximum discount worked out on one plan, GST included (amounts null when message is set). */
+export interface SellRightPreviewResponse {
+  planCode: string;
+  planName: string;
+  price: number | null;
+  basePrice: number | null;
+  discount: number | null;
+  priceAfter: number | null;
+  maxPercent: number | null;
+  maxAmount: number | null;
+  withinLimit: boolean;
   message: string | null;
 }
 

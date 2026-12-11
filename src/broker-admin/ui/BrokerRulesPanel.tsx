@@ -60,6 +60,7 @@ export function BrokerRulesPanel({ brokerId, topLevel }: { brokerId: string; top
             <SellRightsEditor
               key={`rights-${version}`}
               plans={planOptions}
+              showCalc
               initial={data.sellRights}
               busy={setRights.isPending}
               error={err(setRights)}

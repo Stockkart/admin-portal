@@ -23,8 +23,11 @@ describe('PoolPreview', () => {
       planCode: 'STARTER',
       planName: 'Starter',
       shopPays: 1180,
+      basePrice: 590,
+      gstRatePercent: 18,
       saleExGst: 1000,
       baseExGst: 500,
+      aboveBase: 500,
       margin: 50,
       payment: 250,
       training: 100,
@@ -40,6 +43,34 @@ describe('PoolPreview', () => {
     expect(screen.getByText('₹250.00')).toBeInTheDocument();
     expect(screen.getByText('₹100.00')).toBeInTheDocument();
     expect(screen.getByText(/Starter/)).toBeInTheDocument();
+  });
+
+  it('shows the working: GST taken out, the base price and what the margin is taken of', async () => {
+    api.poolPreview.mockResolvedValue({
+      planCode: 'STARTER',
+      planName: 'Starter',
+      shopPays: 1180,
+      basePrice: 590,
+      gstRatePercent: 18,
+      saleExGst: 1000,
+      baseExGst: 500,
+      aboveBase: 500,
+      margin: 50,
+      payment: 250,
+      training: 100,
+      total: 400,
+      message: null,
+    });
+    renderAdmin(<PoolPreview plans={plans} rule={rule} />);
+
+    expect(await screen.findByText('At 18% GST')).toBeInTheDocument();
+    expect(screen.getByText('₹1,000.00')).toBeInTheDocument();
+    expect(screen.getAllByText('₹500.00')).toHaveLength(2); // base price and the amount above it
+    expect(screen.getByText('10% of ₹500.00')).toBeInTheDocument();
+    expect(screen.getByText('50% of ₹500.00')).toBeInTheDocument();
+    expect(
+      screen.getByText('20% of ₹500.00, held until training is signed off'),
+    ).toBeInTheDocument();
   });
 
   it('shows the API message when the plan cannot pay a broker', async () => {
