@@ -148,7 +148,10 @@ function NewVoucherCard({ onDone }: { onDone: (v: BrokerVoucherResponse) => void
                 <Figure label="Plan price" value={formatRupees(p.price)} />
                 <Figure label="Discount" value={formatRupees(p.discount)} />
                 <Figure label="Price after discount" value={formatRupees(p.priceAfter)} />
-                <Figure label="Most you may give" value={`${p.maxDiscountPercent}%`} />
+                <Figure
+                  label="Your limit (% of the room above base price)"
+                  value={`${p.maxDiscountPercent}%`}
+                />
                 <Figure label="That is up to" value={formatRupees(p.maxDiscountAmount)} />
               </Inline>
               <Inline gap="sm" align="center">

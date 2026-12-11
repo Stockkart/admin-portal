@@ -25,7 +25,7 @@ export interface PlanOption {
   name: string;
 }
 
-/** Which plans a broker may sell, each with the largest discount (in percent) they may give. */
+/** Which plans a broker may sell, each with the largest discount they may give, as a percent of the room above the base price. */
 export function SellRightsEditor({
   plans,
   initial,
@@ -33,14 +33,17 @@ export function SellRightsEditor({
   busy,
   error,
   showCalc = false,
+  readOnly = false,
 }: {
   plans: PlanOption[];
   initial: SellRight[] | null;
   onSubmit: (rights: SellRight[]) => void;
   busy?: boolean;
   error?: string | null;
-  /** Adds the rupee working per row (discount, price after, highest allowed), asked of the API. */
+  /** Adds the rupee working per row (discount, price after), asked of the API. */
   showCalc?: boolean;
+  /** Admin looking at a child broker: only the parent changes these. */
+  readOnly?: boolean;
 }) {
   const [rows, setRows] = useState(
     (initial ?? []).map((r) => ({ planCode: r.planCode, percent: toText(r.maxDiscountPercent) })),
@@ -68,8 +71,9 @@ export function SellRightsEditor({
     <Stack gap="md">
       {formError ?? error ? <Alert variant="danger">{formError ?? error}</Alert> : null}
       <Text variant="caption" color="secondary">
-        The maximum discount is a percent of the plan&apos;s yearly price (GST included). A voucher
-        can never take the plan below its base price, so a higher percent is refused when you save.
+        100% means the plan&apos;s base price: the most a voucher can take off (price minus base
+        price, GST included). 90% takes off 90% of that room. A child broker can be given up to what
+        its parent holds.
       </Text>
       {rows.length === 0 ? (
         <Text color="secondary">No plans allowed yet.</Text>
@@ -78,19 +82,20 @@ export function SellRightsEditor({
           <TableHead>
             <TableRow>
               <TableHeaderCell>Plan</TableHeaderCell>
-              <TableHeaderCell>Maximum discount %</TableHeaderCell>
+              <TableHeaderCell>Maximum discount (% of room)</TableHeaderCell>
               {showCalc ? (
                 <>
                   <TableHeaderCell align="right">Discount</TableHeaderCell>
                   <TableHeaderCell align="right">Price after discount</TableHeaderCell>
-                  <TableHeaderCell align="right">Highest allowed</TableHeaderCell>
                 </>
               ) : null}
-              <TableHeaderCell>
-                <Text as="span" variant="caption">
-                  Remove
-                </Text>
-              </TableHeaderCell>
+              {readOnly ? null : (
+                <TableHeaderCell>
+                  <Text as="span" variant="caption">
+                    Remove
+                  </Text>
+                </TableHeaderCell>
+              )}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -100,37 +105,45 @@ export function SellRightsEditor({
                   <Text weight="semibold">{nameOf(row.planCode)}</Text>
                 </TableCell>
                 <TableCell>
-                  <Input
-                    aria-label={`${nameOf(row.planCode)} maximum discount %`}
-                    type="number"
-                    min={0}
-                    max={100}
-                    step="any"
-                    value={row.percent}
-                    disabled={busy}
-                    onChange={(e) =>
-                      setRows(rows.map((r) => (r === row ? { ...r, percent: e.target.value } : r)))
-                    }
-                  />
+                  {readOnly ? (
+                    <Text>{`${row.percent}%`}</Text>
+                  ) : (
+                    <Input
+                      aria-label={`${nameOf(row.planCode)} maximum discount %`}
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="any"
+                      value={row.percent}
+                      disabled={busy}
+                      onChange={(e) =>
+                        setRows(
+                          rows.map((r) => (r === row ? { ...r, percent: e.target.value } : r)),
+                        )
+                      }
+                    />
+                  )}
                 </TableCell>
                 {showCalc ? (
                   <SellRightCalc planCode={row.planCode} percent={parsePercent(row.percent)} />
                 ) : null}
-                <TableCell>
-                  <IconButton
-                    label={`Remove ${nameOf(row.planCode)}`}
-                    disabled={busy}
-                    onClick={() => setRows(rows.filter((r) => r !== row))}
-                  >
-                    ×
-                  </IconButton>
-                </TableCell>
+                {readOnly ? null : (
+                  <TableCell>
+                    <IconButton
+                      label={`Remove ${nameOf(row.planCode)}`}
+                      disabled={busy}
+                      onClick={() => setRows(rows.filter((r) => r !== row))}
+                    >
+                      ×
+                    </IconButton>
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>
         </Table>
       )}
-      {chosen ? (
+      {chosen && !readOnly ? (
         <Inline gap="md" align="end" flexWrap>
           <FormField label="Add plan" htmlFor="sell-add-plan">
             <Select
@@ -150,11 +163,13 @@ export function SellRightsEditor({
           </Button>
         </Inline>
       ) : null}
-      <Inline>
-        <Button variant="solid" loading={busy} disabled={busy} onClick={submit}>
-          Save sell rights
-        </Button>
-      </Inline>
+      {readOnly ? null : (
+        <Inline>
+          <Button variant="solid" loading={busy} disabled={busy} onClick={submit}>
+            Save sell rights
+          </Button>
+        </Inline>
+      )}
     </Stack>
   );
 }

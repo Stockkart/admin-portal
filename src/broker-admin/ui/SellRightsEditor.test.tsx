@@ -24,13 +24,27 @@ const setup = (error?: string) => {
 };
 
 describe('SellRightsEditor', () => {
-  it('says what the maximum discount is a percentage of and what stops it', () => {
+  it('says that 100% is the base price and what a smaller percent means', () => {
     setup();
     expect(
-      screen.getByText(
-        /percent of the plan's yearly price \(GST included\).*never take the plan below its base price/,
-      ),
+      screen.getByText(/100% means the plan's base price.*90% takes off 90% of that room/),
     ).toBeInTheDocument();
+  });
+
+  it('shows a read-only list with no inputs, add or save', () => {
+    render(
+      <SellRightsEditor
+        plans={plans}
+        initial={[{ planCode: 'PRO', maxDiscountPercent: 15 }]}
+        onSubmit={vi.fn()}
+        readOnly
+      />,
+    );
+    expect(screen.getByText('Pro')).toBeInTheDocument();
+    expect(screen.getByText('15%')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Pro maximum discount %')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save sell rights' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add' })).toBeNull();
   });
 
   it('lists current rights with plan names and the maximum as a percent', () => {

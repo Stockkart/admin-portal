@@ -17,11 +17,9 @@ const preview = (over: object = {}) => ({
   planName: 'Starter',
   price: 7999,
   basePrice: 4999,
-  discount: 799.9,
-  priceAfter: 7199.1,
-  maxPercent: 37.5,
+  discount: 300,
+  priceAfter: 7699,
   maxAmount: 3000,
-  withinLimit: true,
   message: null,
   ...over,
 });
@@ -36,31 +34,19 @@ const setup = () =>
   );
 
 describe('SellRightsEditor calculation', () => {
-  it('shows the discount in rupees, the price after it and the highest allowed', async () => {
+  it('shows the discount in rupees and the price after it', async () => {
     api.sellRightPreview.mockResolvedValue(preview());
     setup();
 
-    expect(await screen.findByText('₹799.90')).toBeInTheDocument();
+    expect(await screen.findByText('₹300.00')).toBeInTheDocument();
     expect(api.sellRightPreview).toHaveBeenCalledWith('STARTER', 10);
-    expect(screen.getByText('₹7,199.10')).toBeInTheDocument();
-    expect(screen.getByText('37.5% (₹3,000.00)')).toBeInTheDocument();
-    expect(screen.getByText('Within limit')).toBeInTheDocument();
-  });
-
-  it('flags a percent above what keeps the plan at its base price', async () => {
-    api.sellRightPreview.mockResolvedValue(
-      preview({ discount: 7999, priceAfter: 0, withinLimit: false }),
-    );
-    setup();
-
-    expect(await screen.findByText('Above limit')).toBeInTheDocument();
-    expect(screen.getByText('₹0.00')).toBeInTheDocument();
+    expect(screen.getByText('₹7,699.00')).toBeInTheDocument();
   });
 
   it('asks again with the percent typed', async () => {
     api.sellRightPreview.mockResolvedValue(preview());
     setup();
-    await screen.findByText('₹799.90');
+    await screen.findByText('₹300.00');
 
     fireEvent.change(screen.getByLabelText('Starter maximum discount %'), {
       target: { value: '20' },

@@ -172,10 +172,15 @@ describe('AdminBrokerDetailPage', () => {
     expect(await screen.findByText('Pool is below what children were given')).toBeInTheDocument();
   });
 
-  it('child brokers get the commission form instead', async () => {
-    show(broker({ status: 'APPROVED', parentBrokerId: 'p1' }));
-    expect(await screen.findByLabelText('Margin cut %')).toBeInTheDocument();
+  it('child brokers show their cuts and sell rights read-only: only the parent sets them', async () => {
+    show(broker({ status: 'APPROVED', parentBrokerId: 'p1', level: 1 }));
+    expect(await screen.findByText(/Only the parent broker can change these/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Margin cut %')).toBeNull();
     expect(screen.queryByLabelText('Margin %')).toBeNull();
+    expect(screen.queryByLabelText('Pro maximum discount %')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save commission rule' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save sell rights' })).toBeNull();
+    expect(screen.getByText('15%')).toBeInTheDocument();
   });
 
   it('lists catalogue plans in the sell rights editor and saves', async () => {

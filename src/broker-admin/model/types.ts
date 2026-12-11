@@ -71,11 +71,10 @@ export interface SellRightPreviewResponse {
   planName: string;
   price: number | null;
   basePrice: number | null;
+  /** The most a voucher may take off this plan (price minus base price): what 100% means. */
+  maxAmount: number | null;
   discount: number | null;
   priceAfter: number | null;
-  maxPercent: number | null;
-  maxAmount: number | null;
-  withinLimit: boolean;
   message: string | null;
 }
 
