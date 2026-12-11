@@ -57,6 +57,10 @@ export function SellRightsEditor({
   return (
     <Stack gap="md">
       {formError ?? error ? <Alert variant="danger">{formError ?? error}</Alert> : null}
+      <Text variant="caption" color="secondary">
+        The maximum discount is a percent of the plan&apos;s yearly price (GST included). A voucher
+        can never take the plan below its base price, so a higher percent is refused when you save.
+      </Text>
       {rows.length === 0 ? <Text color="secondary">No plans allowed yet.</Text> : null}
       {rows.map((row) => (
         <Inline key={row.planCode} gap="md" align="end" flexWrap>

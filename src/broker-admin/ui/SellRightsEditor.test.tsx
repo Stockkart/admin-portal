@@ -24,6 +24,15 @@ const setup = (error?: string) => {
 };
 
 describe('SellRightsEditor', () => {
+  it('says what the maximum discount is a percentage of and what stops it', () => {
+    setup();
+    expect(
+      screen.getByText(
+        /percent of the plan's yearly price \(GST included\).*never take the plan below its base price/,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('lists current rights with plan names and the maximum as a percent', () => {
     setup();
     expect(screen.getByText('Pro')).toBeInTheDocument();
