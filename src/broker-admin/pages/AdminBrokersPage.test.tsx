@@ -7,13 +7,27 @@ import { AdminBrokersPage } from './AdminBrokersPage';
 
 const list = vi.fn();
 const invite = vi.fn();
+const approve = vi.fn();
+const reject = vi.fn();
+const suspend = vi.fn();
+const reinstate = vi.fn();
+const withdrawInvite = vi.fn();
 vi.mock('../api/brokerAdmin.api', () => ({
-  brokerAdminApi: { list: (s: unknown) => list(s), invite: (b: unknown) => invite(b) },
+  brokerAdminApi: {
+    list: (s: unknown) => list(s),
+    invite: (b: unknown) => invite(b),
+    approve: (id: string) => approve(id),
+    reject: (id: string, r: string) => reject(id, r),
+    suspend: (id: string, r: string) => suspend(id, r),
+    reinstate: (id: string, r: string) => reinstate(id, r),
+    withdrawInvite: (id: string, r: string) => withdrawInvite(id, r),
+  },
 }));
 afterEach(() => {
   cleanup();
   list.mockReset();
   invite.mockReset();
+  [approve, reject, suspend, reinstate, withdrawInvite].forEach((m) => m.mockReset());
 });
 
 const rows = [
@@ -60,6 +74,39 @@ describe('AdminBrokersPage', () => {
     expect(screen.queryByText('Top Tara')).not.toBeInTheDocument();
     expect(screen.queryByText('Sub Sana')).not.toBeInTheDocument();
     expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers the action that fits each status, and asks for a reason first', async () => {
+    list.mockResolvedValue([
+      broker({ id: 'a', name: 'Appr', status: 'APPROVED' }),
+      broker({ id: 's', name: 'Susp', status: 'SUSPENDED' }),
+      broker({ id: 'i', name: 'Inv', status: 'INVITED' }),
+      broker({ id: 'p', name: 'Pend', status: 'PENDING' }),
+    ]);
+    suspend.mockResolvedValue(broker({}));
+    withdrawInvite.mockResolvedValue(broker({}));
+    approve.mockResolvedValue(broker({}));
+    renderAdmin(<AdminBrokersPage />);
+    await screen.findByText('Appr');
+    expect(screen.getAllByRole('button', { name: 'Deactivate' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Activate' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Withdraw invite' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Reject' })).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Deactivate' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Fraud check' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Deactivate broker' }));
+    await waitFor(() => expect(suspend).toHaveBeenCalledWith('a', 'Fraud check'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Withdraw invite' }));
+    const d2 = await screen.findByRole('dialog');
+    fireEvent.change(within(d2).getByRole('textbox'), { target: { value: 'Wrong email' } });
+    fireEvent.click(within(d2).getByRole('button', { name: 'Withdraw invite' }));
+    await waitFor(() => expect(withdrawInvite).toHaveBeenCalledWith('i', 'Wrong email'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(approve).toHaveBeenCalledWith('p'));
   });
 
   it('invites a top-level broker', async () => {

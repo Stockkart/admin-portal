@@ -8,7 +8,7 @@ export const BROKER_ADMIN_ENDPOINTS = {
   BROKER: (id: string) => `/admin/brokers/${id}`,
   RESET_LINK: (id: string) => `/admin/brokers/${id}/reset-link`,
   RESEND_INVITE: (id: string) => `/admin/brokers/${id}/resend-invite`,
-  ACTION: (id: string, action: 'approve' | 'reject' | 'suspend' | 'reinstate') =>
+  ACTION: (id: string, action: 'approve' | 'reject' | 'suspend' | 'reinstate' | 'withdraw-invite') =>
     `/admin/brokers/${id}/${action}`,
   WITHDRAWALS_BLOCKED: (id: string) => `/admin/brokers/${id}/withdrawals-blocked`,
   MOVE_PREVIEW: (id: string) => `/admin/brokers/${id}/move/preview`,

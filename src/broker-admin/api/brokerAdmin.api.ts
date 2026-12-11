@@ -47,6 +47,8 @@ export const brokerAdminApi = {
   get: (id: string) => get<BrokerResponse>(E.BROKER(id)),
   approve: (id: string) => post<BrokerResponse>(E.ACTION(id, 'approve')),
   reject: (id: string, reason: string) => post<BrokerResponse>(E.ACTION(id, 'reject'), { reason }),
+  withdrawInvite: (id: string, reason: string) =>
+    post<BrokerResponse>(E.ACTION(id, 'withdraw-invite'), { reason }),
   suspend: (id: string, reason: string) =>
     post<BrokerResponse>(E.ACTION(id, 'suspend'), { reason }),
   reinstate: (id: string, reason: string) =>

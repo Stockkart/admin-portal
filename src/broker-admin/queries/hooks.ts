@@ -62,6 +62,8 @@ export const useBrokerResetLink = () =>
 export const useApproveBrokerMutation = () => useWrite((id: string) => api.approve(id));
 export const useRejectBrokerMutation = () =>
   useWrite((v: { id: string; reason: string }) => api.reject(v.id, v.reason));
+export const useWithdrawBrokerInviteMutation = () =>
+  useWrite((v: { id: string; reason: string }) => api.withdrawInvite(v.id, v.reason));
 export const useSuspendBrokerMutation = () =>
   useWrite((v: { id: string; reason: string }) => api.suspend(v.id, v.reason));
 export const useReinstateBrokerMutation = () =>
