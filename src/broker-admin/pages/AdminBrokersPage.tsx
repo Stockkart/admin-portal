@@ -37,12 +37,21 @@ const FILTER_OPTIONS = [
   ...BROKER_STATUSES.map((s) => ({ value: s, label: brokerStatusBadge(s).label })),
 ];
 
+const levelLabel = (level: number) =>
+  level === 0 ? 'Top-level' : level === 1 ? 'Child broker (level 1)' : `Sub-child (level ${level})`;
+
+const LEVEL_OPTIONS = [
+  { value: '', label: 'All levels' },
+  ...[0, 1, 2, 3].map((l) => ({ value: String(l), label: levelLabel(l) })),
+];
+
 export function AdminBrokersPage() {
   const [status, setStatus] = useState<BrokerStatus | ''>('');
+  const [level, setLevel] = useState('');
   const [inviting, setInviting] = useState(false);
   const query = useBrokersQuery(status);
   const invite = useInviteBrokerMutation();
-  const rows = query.data ?? [];
+  const rows = (query.data ?? []).filter((b) => level === '' || b.level === Number(level));
 
   return (
     <Stack gap="md" width="full" maxWidth="xl" mx="auto">
@@ -67,6 +76,14 @@ export function AdminBrokersPage() {
                   onChange={(e) => setStatus(e.target.value as BrokerStatus | '')}
                 />
               </FormField>
+              <FormField label="Level" htmlFor="broker-level-filter">
+                <Select
+                  id="broker-level-filter"
+                  value={level}
+                  options={LEVEL_OPTIONS}
+                  onChange={(e) => setLevel(e.target.value)}
+                />
+              </FormField>
             </Inline>
             {query.isError ? (
               <Alert variant="danger">{errorText(query.error, 'Could not load brokers.')}</Alert>
@@ -75,6 +92,7 @@ export function AdminBrokersPage() {
               <TableHead>
                 <TableRow>
                   <TableHeaderCell>Broker</TableHeaderCell>
+                  <TableHeaderCell>Level</TableHeaderCell>
                   <TableHeaderCell>Status</TableHeaderCell>
                   <TableHeaderCell>Reason</TableHeaderCell>
                   <TableHeaderCell>KYC submitted</TableHeaderCell>
@@ -83,9 +101,9 @@ export function AdminBrokersPage() {
               </TableHead>
               <TableBody>
                 {query.isLoading ? (
-                  <TableLoadingRow colSpan={5} />
+                  <TableLoadingRow colSpan={6} />
                 ) : rows.length === 0 ? (
-                  <TableEmptyRow colSpan={5} message="No brokers match." />
+                  <TableEmptyRow colSpan={6} message="No brokers match." />
                 ) : (
                   rows.map((b) => {
                     const badge = brokerStatusBadge(b.status);
@@ -97,6 +115,7 @@ export function AdminBrokersPage() {
                             {b.email}
                           </Text>
                         </TableCell>
+                        <TableCell>{levelLabel(b.level)}</TableCell>
                         <TableCell>
                           <Badge variant={badge.variant}>{badge.label}</Badge>
                         </TableCell>

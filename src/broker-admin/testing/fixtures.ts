@@ -9,6 +9,7 @@ export function broker(over: Partial<BrokerResponse> = {}): BrokerResponse {
     status: 'PENDING',
     statusReason: null,
     parentBrokerId: null,
+    level: 0,
     withdrawalsBlocked: false,
     kyc: {
       address: '12 MG Road',

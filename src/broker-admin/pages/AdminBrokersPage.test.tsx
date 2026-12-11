@@ -46,6 +46,22 @@ describe('AdminBrokersPage', () => {
     await waitFor(() => expect(list).toHaveBeenLastCalledWith('SUSPENDED'));
   });
 
+  it('filters by level without calling the API again', async () => {
+    list.mockResolvedValue([
+      broker({ id: 't', name: 'Top Tara' }),
+      broker({ id: 'c', name: 'Child Chitra', parentBrokerId: 't', level: 1 }),
+      broker({ id: 's', name: 'Sub Sana', parentBrokerId: 'c', level: 2 }),
+    ]);
+    renderAdmin(<AdminBrokersPage />);
+    await screen.findByText('Top Tara');
+    fireEvent.click(screen.getByLabelText('Level'));
+    fireEvent.click(await screen.findByRole('option', { name: 'Child broker (level 1)' }));
+    expect(screen.getByText('Child Chitra')).toBeInTheDocument();
+    expect(screen.queryByText('Top Tara')).not.toBeInTheDocument();
+    expect(screen.queryByText('Sub Sana')).not.toBeInTheDocument();
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
   it('invites a top-level broker', async () => {
     list.mockResolvedValue([]);
     invite.mockResolvedValue(broker({ status: 'INVITED' }));

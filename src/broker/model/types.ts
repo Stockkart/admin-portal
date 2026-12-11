@@ -21,6 +21,8 @@ export interface BrokerResponse {
   status: BrokerStatus;
   statusReason: string | null;
   parentBrokerId: string | null;
+  /** Depth in the broker tree: 0 top-level, 1 child, 2 sub-child. */
+  level: number;
   withdrawalsBlocked: boolean;
   kyc: BrokerKyc | null;
   /** Only present when the invite email could not be sent: the person sends it themselves. */
