@@ -8,8 +8,10 @@ export const BROKER_ADMIN_ENDPOINTS = {
   BROKER: (id: string) => `/admin/brokers/${id}`,
   RESET_LINK: (id: string) => `/admin/brokers/${id}/reset-link`,
   RESEND_INVITE: (id: string) => `/admin/brokers/${id}/resend-invite`,
-  ACTION: (id: string, action: 'approve' | 'reject' | 'suspend' | 'reinstate') =>
-    `/admin/brokers/${id}/${action}`,
+  ACTION: (
+    id: string,
+    action: 'approve' | 'reject' | 'suspend' | 'reinstate' | 'withdraw-invite',
+  ) => `/admin/brokers/${id}/${action}`,
   WITHDRAWALS_BLOCKED: (id: string) => `/admin/brokers/${id}/withdrawals-blocked`,
   MOVE_PREVIEW: (id: string) => `/admin/brokers/${id}/move/preview`,
   MOVE: (id: string) => `/admin/brokers/${id}/move`,
@@ -20,6 +22,7 @@ export const BROKER_ADMIN_ENDPOINTS = {
   SELL_RIGHTS: (id: string) => `/admin/brokers/${id}/sell-rights`,
   RULE_CHANGES: (id: string) => `/admin/brokers/${id}/rule-changes`,
   POOL_PREVIEW: '/admin/broker-pool-preview',
+  SELL_RIGHT_PREVIEW: '/admin/broker-sell-right-preview',
   LEDGER: '/admin/broker-ledger',
   REVIEWS: '/admin/broker-reviews',
   REVIEW_APPROVE: (orderId: string) => `/admin/broker-reviews/${orderId}/approve`,

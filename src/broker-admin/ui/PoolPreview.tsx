@@ -1,22 +1,95 @@
 import { useState } from 'react';
-import { Alert, FormField, Select, Stack, Text } from '@inventory-platform/ui-kit';
+import {
+  Alert,
+  FormField,
+  Select,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  Text,
+} from '@inventory-platform/ui-kit';
 import { formatRupees } from '../../plan-admin/ui/planPricing';
 import { errorText } from '../forms/brokerAdminForms';
-import type { PoolRule } from '../model/types';
+import type { PoolPreviewResponse, PoolRule } from '../model/types';
 import { usePoolPreviewQuery } from '../queries/hooks';
 import type { PlanOption } from './SellRightsEditor';
 
-const Line = ({ label, value }: { label: string; value: number | null }) => (
-  <Stack direction="row" gap="md">
-    <Text color="secondary">{label}</Text>
-    <Text weight="semibold">{formatRupees(value ?? 0)}</Text>
-  </Stack>
-);
+function Step({
+  label,
+  how,
+  amount,
+  strong,
+}: {
+  label: string;
+  how: string;
+  amount: number | null;
+  strong?: boolean;
+}) {
+  const weight = strong ? 'semibold' : undefined;
+  return (
+    <TableRow>
+      <TableCell>
+        <Text weight={weight ?? 'semibold'}>{label}</Text>
+      </TableCell>
+      <TableCell>
+        <Text color="secondary">{how}</Text>
+      </TableCell>
+      <TableCell align="right">
+        <Text weight={weight}>{formatRupees(amount ?? 0)}</Text>
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function Working({ data, rule }: { data: PoolPreviewResponse; rule: PoolRule }) {
+  const base = formatRupees(data.baseExGst ?? 0);
+  return (
+    <Table>
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell>Step</TableHeaderCell>
+          <TableHeaderCell>Working</TableHeaderCell>
+          <TableHeaderCell align="right">Amount</TableHeaderCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        <Step label="Shop pays" how="Plan price, GST included" amount={data.shopPays} />
+        <Step
+          label="Before GST"
+          how={`At ${data.gstRatePercent ?? 0}% GST`}
+          amount={data.saleExGst}
+        />
+        <Step label="Plan base price" how="Before GST" amount={data.baseExGst} />
+        <Step label="Above base price" how="Before GST, never below 0" amount={data.aboveBase} />
+        <Step
+          label="Margin"
+          how={`${rule.marginPct}% of ${formatRupees(data.aboveBase ?? 0)}`}
+          amount={data.margin}
+        />
+        <Step
+          label="Payment bonus"
+          how={`${rule.paymentBonusPct}% of ${base}`}
+          amount={data.payment}
+        />
+        <Step
+          label="Training bonus"
+          how={`${rule.trainingBonusPct}% of ${base}, held until training is signed off`}
+          amount={data.training}
+        />
+        <Step label="Total pool" how="Margin + payment + training" amount={data.total} strong />
+      </TableBody>
+    </Table>
+  );
+}
 
 /**
- * A worked example under the pool rule form: what one sale of the picked plan would put in the pool.
- * Every figure comes from the API; {@code rule} is the form's parsed percentages, or the reason they
- * did not parse.
+ * A worked example under the pool rule form: what one sale of the picked plan would put in the pool,
+ * step by step. Every figure comes from the API; {@code rule} is the form's parsed percentages, or the
+ * reason they did not parse.
  */
 export function PoolPreview({ plans, rule }: { plans: PlanOption[]; rule: PoolRule | string }) {
   const [pick, setPick] = useState('');
@@ -27,7 +100,7 @@ export function PoolPreview({ plans, rule }: { plans: PlanOption[]; rule: PoolRu
 
   return (
     <Stack gap="sm">
-      <Text weight="semibold">Example</Text>
+      <Text weight="semibold">Worked example</Text>
       <FormField label="Example plan" htmlFor="pool-preview-plan">
         <Select
           id="pool-preview-plan"
@@ -43,29 +116,12 @@ export function PoolPreview({ plans, rule }: { plans: PlanOption[]; rule: PoolRu
       ) : preview.data?.message ? (
         <Text color="secondary">{preview.data.message}</Text>
       ) : preview.data ? (
-        <Stack gap="xs">
-          <Text color="secondary">
-            If a shop pays the plan price below (GST included), the broker pool is worked out on the
-            amounts before GST:
-          </Text>
-          <Line label="Shop pays" value={preview.data.shopPays} />
-          <Line
-            label={`Margin (${parsed.marginPct}% of what is above the base price)`}
-            value={preview.data.margin}
-          />
-          <Line
-            label={`Payment bonus (${parsed.paymentBonusPct}% of the base price)`}
-            value={preview.data.payment}
-          />
-          <Line
-            label={`Training bonus (${parsed.trainingBonusPct}% of the base price, held until training is signed off)`}
-            value={preview.data.training}
-          />
-          <Line label="Total pool" value={preview.data.total} />
+        <>
+          <Working data={preview.data} rule={parsed} />
           <Text variant="caption" color="secondary">
             The pool is then shared up the broker chain by each parent&apos;s cuts.
           </Text>
-        </Stack>
+        </>
       ) : null}
     </Stack>
   );

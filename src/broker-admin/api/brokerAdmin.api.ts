@@ -20,6 +20,7 @@ import type {
   PoolRule,
   RuleChange,
   SellRight,
+  SellRightPreviewResponse,
 } from '../model/types';
 import { normaliseRules } from '../../broker/model/rules';
 import { BROKER_ADMIN_ENDPOINTS as E } from './endpoints';
@@ -46,6 +47,8 @@ export const brokerAdminApi = {
   get: (id: string) => get<BrokerResponse>(E.BROKER(id)),
   approve: (id: string) => post<BrokerResponse>(E.ACTION(id, 'approve')),
   reject: (id: string, reason: string) => post<BrokerResponse>(E.ACTION(id, 'reject'), { reason }),
+  withdrawInvite: (id: string, reason: string) =>
+    post<BrokerResponse>(E.ACTION(id, 'withdraw-invite'), { reason }),
   suspend: (id: string, reason: string) =>
     post<BrokerResponse>(E.ACTION(id, 'suspend'), { reason }),
   reinstate: (id: string, reason: string) =>
@@ -63,6 +66,11 @@ export const brokerAdminApi = {
       marginPct: String(rule.marginPct),
       paymentBonusPct: String(rule.paymentBonusPct),
       trainingBonusPct: String(rule.trainingBonusPct),
+    }),
+  sellRightPreview: (planCode: string, maxDiscountPercent: number) =>
+    get<SellRightPreviewResponse>(E.SELL_RIGHT_PREVIEW, {
+      planCode,
+      maxDiscountPercent: String(maxDiscountPercent),
     }),
   setPoolRule: (id: string, body: PoolRule) =>
     put<BrokerRulesResponse>(E.POOL_RULE(id), body).then(normaliseRules),

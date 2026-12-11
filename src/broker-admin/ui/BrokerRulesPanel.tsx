@@ -1,13 +1,19 @@
-import { Alert, Card, CardBody, CenteredLoader, Stack, Text } from '@inventory-platform/ui-kit';
+import {
+  Alert,
+  Card,
+  CardBody,
+  CenteredLoader,
+  Inline,
+  Stack,
+  Text,
+} from '@inventory-platform/ui-kit';
 import { useAdminPlansQuery } from '../../plan-admin/queries/admin.hooks';
 import { errorText } from '../forms/brokerAdminForms';
 import {
   useBrokerRulesAdminQuery,
-  useSetCommissionRuleMutation,
   useSetPoolRuleMutation,
   useSetSellRightsMutation,
 } from '../queries/hooks';
-import { CommissionRuleForm } from './CommissionRuleForm';
 import { PoolRuleForm } from './PoolRuleForm';
 import { SellRightsEditor } from './SellRightsEditor';
 
@@ -16,7 +22,6 @@ export function BrokerRulesPanel({ brokerId, topLevel }: { brokerId: string; top
   const rules = useBrokerRulesAdminQuery(brokerId);
   const plans = useAdminPlansQuery();
   const setPool = useSetPoolRuleMutation();
-  const setCommission = useSetCommissionRuleMutation();
   const setRights = useSetSellRightsMutation();
 
   if (rules.isLoading) return <CenteredLoader />;
@@ -46,13 +51,16 @@ export function BrokerRulesPanel({ brokerId, topLevel }: { brokerId: string; top
                 onSubmit={(body) => setPool.mutate({ id: brokerId, body })}
               />
             ) : (
-              <CommissionRuleForm
-                key={`cut-${version}`}
-                initial={data.commissionRule}
-                busy={setCommission.isPending}
-                error={err(setCommission)}
-                onSubmit={(body) => setCommission.mutate({ id: brokerId, body })}
-              />
+              <>
+                <Text variant="caption" color="secondary">
+                  Only the parent broker can change these. Admin can see them.
+                </Text>
+                <Inline gap="lg" flexWrap>
+                  <Text>{`Margin cut ${data.commissionRule?.marginCut ?? '—'}%`}</Text>
+                  <Text>{`Payment cut ${data.commissionRule?.paymentCut ?? '—'}%`}</Text>
+                  <Text>{`Training cut ${data.commissionRule?.trainingCut ?? '—'}%`}</Text>
+                </Inline>
+              </>
             )}
           </Stack>
           <Stack gap="sm">
@@ -60,6 +68,8 @@ export function BrokerRulesPanel({ brokerId, topLevel }: { brokerId: string; top
             <SellRightsEditor
               key={`rights-${version}`}
               plans={planOptions}
+              showCalc
+              readOnly={!topLevel}
               initial={data.sellRights}
               busy={setRights.isPending}
               error={err(setRights)}

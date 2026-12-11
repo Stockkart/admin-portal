@@ -9,6 +9,7 @@ export function me(over: Partial<BrokerResponse> = {}): BrokerResponse {
     status: 'APPROVED',
     statusReason: null,
     parentBrokerId: null,
+    level: 0,
     withdrawalsBlocked: false,
     kyc: null,
     ...over,
