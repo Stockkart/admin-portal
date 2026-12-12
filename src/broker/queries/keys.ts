@@ -8,6 +8,7 @@ export const brokerKeys = {
   network: () => [...base.all, 'network'] as const,
   invites: () => [...base.all, 'invites'] as const,
   rules: (id: string) => [...base.all, 'rules', id] as const,
+  sellRightPreview: () => [...base.all, 'sell-right-preview'] as const,
   notices: () => [...base.all, 'notices'] as const,
   vouchers: () => [...base.all, 'vouchers'] as const,
   voucherPreview: (r: unknown) => [...base.all, 'voucher-preview', r] as const,
