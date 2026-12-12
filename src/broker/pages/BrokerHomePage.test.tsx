@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
   earnings: vi.fn(),
   notices: vi.fn(),
   readNotice: vi.fn(),
+  myRules: vi.fn(),
 }));
 vi.mock('../api/broker.api', () => ({
   brokerApi: api,
@@ -19,6 +20,14 @@ afterEach(() => {
   Object.values(api).forEach((f) => f.mockReset());
 });
 beforeEach(() => {
+  api.myRules.mockResolvedValue({
+    brokerId: 'b1',
+    poolRule: null,
+    commissionRule: { marginCut: 30, paymentCut: 20, trainingCut: 10 },
+    sellRights: [{ planCode: 'PRO', maxDiscountPercent: 90 }],
+    effectiveSellRights: [{ planCode: 'PRO', maxDiscountPercent: 80 }],
+    updatedAt: null,
+  });
   api.balance.mockResolvedValue({
     available: 1234.5,
     heldTraining: 400,
@@ -72,5 +81,30 @@ describe('BrokerHomePage', () => {
     expect(screen.queryByText('Old news')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Mark as read' }));
     await waitFor(() => expect(api.readNotice).toHaveBeenCalledWith('n1'));
+  });
+
+  it('shows a child broker its own cuts and the sell rights it really holds, read only', async () => {
+    renderBroker(<BrokerHomePage />);
+    expect(await screen.findByText('Margin cut 30%')).toBeInTheDocument();
+    expect(screen.getByText('Payment cut 20%')).toBeInTheDocument();
+    expect(screen.getByText('Training cut 10%')).toBeInTheDocument();
+    expect(screen.getByText('PRO')).toBeInTheDocument();
+    expect(screen.getByText('80%')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /save/i })).not.toBeInTheDocument();
+  });
+
+  it('shows a top-level broker its pool rule instead of cuts', async () => {
+    api.myRules.mockResolvedValue({
+      brokerId: 'b1',
+      poolRule: { marginPct: 40, paymentBonusPct: 5, trainingBonusPct: 2 },
+      commissionRule: null,
+      sellRights: [],
+      effectiveSellRights: [],
+      updatedAt: null,
+    });
+    renderBroker(<BrokerHomePage />);
+    expect(await screen.findByText('Margin 40%')).toBeInTheDocument();
+    expect(screen.queryByText(/Margin cut/)).not.toBeInTheDocument();
+    expect(screen.getByText('No sell rights set yet.')).toBeInTheDocument();
   });
 });
