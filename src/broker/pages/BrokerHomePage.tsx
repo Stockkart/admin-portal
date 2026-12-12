@@ -18,6 +18,7 @@ import {
   useBrokerNoticesQuery,
   useReadNoticeMutation,
 } from '../queries/hooks';
+import { MyRulesCard } from '../ui/MyRulesCard';
 
 function Bucket({ label, amount }: { label: string; amount: number }) {
   return (
@@ -80,6 +81,7 @@ export function BrokerHomePage() {
           </CardBody>
         </Card>
       ) : null}
+      <MyRulesCard />
       <Card>
         <CardBody>
           <Stack gap="sm">
