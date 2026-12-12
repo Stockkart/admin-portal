@@ -116,6 +116,9 @@ export const useBrokerRulesQuery = (childId: string | null) =>
     queryFn: () => (childId ? brokerApi.childRules(childId) : brokerApi.myRules()),
   });
 
+export const useMySellRightPreviewQuery = () =>
+  useQuery({ queryKey: brokerKeys.sellRightPreview(), queryFn: brokerApi.mySellRightPreview });
+
 export function useSetChildCommissionMutation(childId: string) {
   const queryClient = useQueryClient();
   return useMutation({

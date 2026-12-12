@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
   notices: vi.fn(),
   readNotice: vi.fn(),
   myRules: vi.fn(),
+  mySellRightPreview: vi.fn(),
 }));
 vi.mock('../api/broker.api', () => ({
   brokerApi: api,
@@ -20,6 +21,18 @@ afterEach(() => {
   Object.values(api).forEach((f) => f.mockReset());
 });
 beforeEach(() => {
+  api.mySellRightPreview.mockResolvedValue([
+    {
+      planCode: 'PRO',
+      planName: 'Pro plan',
+      price: 7999,
+      basePrice: 4999,
+      maxAmount: 3000,
+      discount: 2400,
+      priceAfter: 5599,
+      message: null,
+    },
+  ]);
   api.myRules.mockResolvedValue({
     brokerId: 'b1',
     poolRule: null,
@@ -88,8 +101,11 @@ describe('BrokerHomePage', () => {
     expect(await screen.findByText('Margin cut 30%')).toBeInTheDocument();
     expect(screen.getByText('Payment cut 20%')).toBeInTheDocument();
     expect(screen.getByText('Training cut 10%')).toBeInTheDocument();
-    expect(screen.getByText('PRO')).toBeInTheDocument();
+    expect(await screen.findByText('Pro plan')).toBeInTheDocument();
     expect(screen.getByText('80%')).toBeInTheDocument();
+    // The worked example comes from the API, not from the page.
+    expect(screen.getByText('₹2,400.00')).toBeInTheDocument();
+    expect(screen.getByText('₹5,599.00')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /save/i })).not.toBeInTheDocument();
   });
 

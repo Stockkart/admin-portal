@@ -9,6 +9,7 @@ export const BROKER_ENDPOINTS = {
   KYC: '/broker/me/kyc',
   KYC_CHANGE: '/broker/me/kyc-change',
   MY_RULES: '/broker/me/rules',
+  MY_SELL_RIGHT_PREVIEW: '/broker/me/sell-right-preview',
   NETWORK: '/broker/network',
   CHILD_RULES: (id: string) => `/broker/network/${id}/rules`,
   CHILD_COMMISSION: (id: string) => `/broker/network/${id}/commission-rule`,
