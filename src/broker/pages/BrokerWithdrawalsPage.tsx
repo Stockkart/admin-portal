@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import {
   Alert,
   Badge,
@@ -14,6 +15,7 @@ import { useNotify } from '@inventory-platform/session';
 import { formatDateTime } from '../../broker-admin/forms/brokerAdminForms';
 import { formatRupees } from '../../plan-admin/ui/planPricing';
 import { brokerErrorMessage } from '../forms/brokerForms';
+import { BROKER_PATHS } from '../session/brokerGuard';
 import {
   useBrokerBalanceQuery,
   useBrokerMeQuery,
@@ -21,8 +23,16 @@ import {
   useRequestWithdrawalMutation,
 } from '../queries/hooks';
 
+const KYC_FIRST = 'Complete your KYC before withdrawing.';
+
 /** Why applying is not possible right now, or null. The server still has the final say and its message is shown. */
-function blockedReason(blocked: boolean, hasOpen: boolean, available: number): string | null {
+function blockedReason(
+  blocked: boolean,
+  kycSubmitted: boolean,
+  hasOpen: boolean,
+  available: number,
+): string | null {
+  if (!kycSubmitted) return KYC_FIRST;
   if (blocked) return 'Withdrawals are blocked on your account. Contact support.';
   if (hasOpen) return 'You already have a request waiting.';
   if (!(available > 0)) return 'Nothing available to withdraw yet.';
@@ -39,6 +49,7 @@ export function BrokerWithdrawalsPage() {
   const rows = history.data ?? [];
   const reason = blockedReason(
     me.withdrawalsBlocked,
+    Boolean(me.kyc?.submittedAt),
     rows.some((w) => w.status === 'OPEN'),
     balance.data?.available ?? 0,
   );
@@ -60,7 +71,13 @@ export function BrokerWithdrawalsPage() {
               </Text>
               <Text variant="title">{formatRupees(balance.data?.available ?? 0)}</Text>
             </Stack>
-            {reason ? <Text color="secondary">{reason}</Text> : null}
+            {reason === KYC_FIRST ? (
+              <Alert variant="warning">
+                {reason} <Link to={BROKER_PATHS.profile}>Submit KYC</Link>
+              </Alert>
+            ) : reason ? (
+              <Text color="secondary">{reason}</Text>
+            ) : null}
             <Inline>
               <Button
                 variant="solid"

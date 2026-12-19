@@ -13,7 +13,8 @@ import { BROKER_PATHS } from '../session/brokerGuard';
 
 const MESSAGES: Record<string, string> = {
   INVITED: 'Finish your profile and KYC so we can review your account.',
-  PENDING: 'Your account is waiting for approval. We will email you when it is reviewed.',
+  PENDING:
+    'Your account is waiting for approval. We will email you when it is reviewed. You can submit KYC now or later; it is needed before you withdraw.',
   REJECTED: 'Your account was not approved.',
 };
 

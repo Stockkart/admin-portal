@@ -157,12 +157,7 @@ export function AdminBrokerDetailPage() {
           <Inline gap="sm" flexWrap>
             {broker.status === 'PENDING' ? (
               <>
-                <Button
-                  variant="solid"
-                  disabled={!kyc?.submittedAt}
-                  loading={approve.isPending}
-                  onClick={() => run(approve)}
-                >
+                <Button variant="solid" loading={approve.isPending} onClick={() => run(approve)}>
                   Approve
                 </Button>
                 <Button variant="outline" onClick={() => setDialog('reject')}>
