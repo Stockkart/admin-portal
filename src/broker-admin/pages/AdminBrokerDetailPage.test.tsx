@@ -69,9 +69,11 @@ describe('AdminBrokerDetailPage', () => {
     expect(screen.getByText('Fraud')).toBeInTheDocument();
   });
 
-  it('keeps approve disabled until KYC is submitted', async () => {
+  it('approves a broker before KYC is submitted', async () => {
+    api.approve.mockResolvedValue(broker({ status: 'APPROVED' }));
     show(broker({ kyc: { ...broker().kyc!, submittedAt: null } }));
-    expect(await screen.findByRole('button', { name: 'Approve' })).toBeDisabled();
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(api.approve).toHaveBeenCalledWith('b1'));
   });
 
   it('approves a broker whose KYC is in', async () => {

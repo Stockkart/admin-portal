@@ -181,7 +181,7 @@ export function AdminBrokersPage() {
                                 <Button
                                   size="sm"
                                   variant="solid"
-                                  disabled={!b.kyc?.submittedAt || approve.isPending}
+                                  disabled={approve.isPending}
                                   onClick={() => approve.mutate(b.id)}
                                 >
                                   Approve

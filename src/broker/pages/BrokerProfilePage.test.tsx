@@ -104,6 +104,12 @@ const openChangeForm = async () => {
 const send = () => fireEvent.click(screen.getByRole('button', { name: 'Send change request' }));
 
 describe('BrokerProfilePage KYC change', () => {
+  it('lets an approved broker without KYC submit it later', async () => {
+    api.me.mockResolvedValue(me());
+    renderBroker(<BrokerProfilePage />);
+    expect(await screen.findByRole('button', { name: 'Submit KYC' })).toBeInTheDocument();
+  });
+
   it('shows submitted KYC read-only, with no KYC form', async () => {
     api.me.mockResolvedValue(me({ kyc: maskedKyc }));
     renderBroker(<BrokerProfilePage />);

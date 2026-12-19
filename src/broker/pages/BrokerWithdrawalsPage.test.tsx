@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BrokerWithdrawalResponse } from '../model/types';
-import { me } from '../testing/fixtures';
+import { maskedKyc, me } from '../testing/fixtures';
 import { renderBroker } from '../testing/renderBroker';
 import { BrokerWithdrawalsPage } from './BrokerWithdrawalsPage';
 
@@ -49,7 +49,7 @@ const history: BrokerWithdrawalResponse = {
 
 beforeEach(() => {
   localStorage.setItem('stockkart.broker.token', 't');
-  api.me.mockResolvedValue(me());
+  api.me.mockResolvedValue(me({ kyc: maskedKyc }));
   api.withdrawals.mockResolvedValue([history]);
   api.balance.mockResolvedValue(balance(1500));
 });
@@ -88,8 +88,19 @@ describe('BrokerWithdrawalsPage', () => {
     expect(screen.getByText('Nothing available to withdraw yet.')).toBeInTheDocument();
   });
 
+  it('asks for KYC first and links to the profile when KYC is not submitted', async () => {
+    api.me.mockResolvedValue(me());
+    renderBroker(<BrokerWithdrawalsPage />);
+    expect(await screen.findByRole('button', { name: 'Apply to withdraw' })).toBeDisabled();
+    expect(screen.getByText(/Complete your KYC before withdrawing/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Submit KYC' })).toHaveAttribute(
+      'href',
+      '/broker/profile',
+    );
+  });
+
   it('is disabled when withdrawals are blocked on the account', async () => {
-    api.me.mockResolvedValue(me({ withdrawalsBlocked: true }));
+    api.me.mockResolvedValue(me({ withdrawalsBlocked: true, kyc: maskedKyc }));
     renderBroker(<BrokerWithdrawalsPage />);
     expect(await screen.findByRole('button', { name: 'Apply to withdraw' })).toBeDisabled();
     expect(screen.getByText(/blocked on your account/i)).toBeInTheDocument();

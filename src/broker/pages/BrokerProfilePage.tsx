@@ -218,7 +218,7 @@ export function BrokerProfilePage() {
         isLimitedBroker(me.status) ? null : (
           <KycChangeCard kyc={me.kyc} />
         )
-      ) : isLimitedBroker(me.status) ? (
+      ) : me.status !== 'REJECTED' ? (
         <KycFormCard />
       ) : null}
     </Stack>
