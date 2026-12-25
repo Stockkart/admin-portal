@@ -12,10 +12,11 @@ export const FEATURE_LABELS: Record<PlanFeature, string> = {
   ADVANCED_ACCESS_CONTROL: 'Advanced access control (roles & permissions)',
   SHOP_BRANDING: 'Shop logo & digital signature on invoices',
   PRIORITY_SUPPORT: 'Priority support',
+  CRM_LOYALTY: 'CRM + loyalty',
 };
 
 /** Gated features that are sold but not live yet; shown with a "Coming soon" tag. */
-export const COMING_SOON_FEATURES: readonly PlanFeature[] = ['MARKETING'];
+export const COMING_SOON_FEATURES: readonly PlanFeature[] = ['MARKETING', 'CRM_LOYALTY'];
 
 /**
  * One line on a plan card; matches ui-kit `PlanCardFeature`. StockKart does not send SMS or
@@ -54,7 +55,10 @@ export const FEATURE_GROUPS: readonly { title: string; features: readonly PlanFe
       'LOW_STOCK_NOTIFICATION',
     ],
   },
-  { title: 'Grow your business', features: ['MARKETING', 'SALARY', 'BIOMETRIC_ATTENDANCE'] },
+  {
+    title: 'Grow your business',
+    features: ['MARKETING', 'CRM_LOYALTY', 'SALARY', 'BIOMETRIC_ATTENDANCE'],
+  },
   { title: 'Team & support', features: ['ADVANCED_ACCESS_CONTROL', 'PRIORITY_SUPPORT'] },
 ];
 
