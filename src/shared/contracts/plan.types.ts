@@ -11,7 +11,8 @@ export type PlanFeature =
   | 'BIOMETRIC_ATTENDANCE'
   | 'ADVANCED_ACCESS_CONTROL'
   | 'SHOP_BRANDING'
-  | 'PRIORITY_SUPPORT';
+  | 'PRIORITY_SUPPORT'
+  | 'CRM_LOYALTY';
 
 export interface PlanResponse {
   id: string;
