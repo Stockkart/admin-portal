@@ -37,6 +37,7 @@ function holding(item: ShopAddOn): string {
     return `${item.remainingCredits ?? 0} of ${item.grantedQuantity} credits left`;
   }
   if (item.grantType === 'FEATURE') return 'Unlocked';
+  if (item.grantType === 'STAFF') return `${item.grantedQuantity} extra staff`;
   return `${item.grantedQuantity} (${item.quantity} pack${item.quantity === 1 ? '' : 's'})`;
 }
 

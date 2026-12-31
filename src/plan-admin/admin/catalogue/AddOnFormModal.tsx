@@ -14,11 +14,12 @@ import {
 } from '@inventory-platform/ui-kit';
 import { useNotify } from '@inventory-platform/session';
 import type { AddOnGrantType, AdminAddOn, PlanFeature } from '@inventory-platform/plan/types';
-import { useSaveAddOnMutation } from '../../queries/admin.hooks';
+import { useAdminPlansQuery, useSaveAddOnMutation } from '../../queries/admin.hooks';
 import { adminErrorMessage } from '../format';
 import { FEATURE_LABELS } from '../../ui/planPricing';
 import {
   addOnFormState,
+  BUSINESS_TYPE_OPTIONS,
   emptyAddOnForm,
   GRANT_TYPE_LABEL,
   toAddOnRequest,
@@ -38,7 +39,9 @@ const FEATURE_OPTIONS = [
   })),
 ];
 
-const QUANTITY_LABEL: Record<Exclude<AddOnGrantType, 'FEATURE'>, string> = {
+type PackType = Exclude<AddOnGrantType, 'FEATURE' | 'STAFF'>;
+
+const QUANTITY_LABEL: Record<PackType, string> = {
   SEATS: 'Users per pack',
   SMS: 'SMS per pack',
   OCR_CREDITS: 'Credits per pack',
@@ -60,6 +63,13 @@ export function AddOnFormModal({ open, addOn, onClose }: AddOnFormModalProps) {
   const errors = showErrors && !result.ok ? result.errors : {};
   const busy = mutation.isPending;
   const feature = form.grantType === 'FEATURE';
+  const staff = form.grantType === 'STAFF';
+  const plans = useAdminPlansQuery();
+  const hrPlans = (plans.data ?? []).flatMap((p) =>
+    p.verticalId === 'hr' && p.code
+      ? [{ value: p.code, label: p.active ? p.planName : `${p.planName} (hidden)` }]
+      : [],
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -132,6 +142,17 @@ export function AddOnFormModal({ open, addOn, onClose }: AddOnFormModalProps) {
             />
           </FormField>
 
+          {staff && plans.isError ? (
+            <Alert variant="danger">
+              {adminErrorMessage(plans.error, 'Could not load plans.')}
+            </Alert>
+          ) : null}
+          {staff && isNew && plans.data && hrPlans.length === 0 ? (
+            <Alert variant="warning">
+              There is no HR plan yet. Create an HR plan first, then add extra staff for it.
+            </Alert>
+          ) : null}
+
           <Inline gap="md" flexWrap align="start">
             <FormField
               label="Add-on type"
@@ -147,7 +168,43 @@ export function AddOnFormModal({ open, addOn, onClose }: AddOnFormModalProps) {
                 disabled={busy || !isNew}
               />
             </FormField>
-            {feature ? (
+            <FormField
+              label="Business type"
+              htmlFor="addon-vertical"
+              hint={isNew ? 'Fixed once created.' : undefined}
+            >
+              <Select
+                id="addon-vertical"
+                value={staff ? 'hr' : form.verticalId}
+                options={BUSINESS_TYPE_OPTIONS}
+                onChange={(e) => set('verticalId', e.target.value)}
+                disabled={busy || !isNew || staff}
+              />
+            </FormField>
+            {staff ? (
+              <FormField
+                label="HR plan"
+                htmlFor="addon-plan"
+                required
+                hint={isNew ? 'Fixed once created.' : undefined}
+                error={errors.planCode}
+              >
+                <Select
+                  id="addon-plan"
+                  value={form.planCode}
+                  options={[
+                    { value: '', label: 'Choose an HR plan' },
+                    ...hrPlans,
+                    // A stored plan that has not loaded still shows its code.
+                    ...(!isNew && !hrPlans.some((p) => p.value === form.planCode)
+                      ? [{ value: form.planCode, label: form.planCode }]
+                      : []),
+                  ]}
+                  onChange={(e) => set('planCode', e.target.value)}
+                  disabled={busy || !isNew}
+                />
+              </FormField>
+            ) : feature ? (
               <FormField
                 label="Feature"
                 htmlFor="addon-feature"
@@ -164,7 +221,7 @@ export function AddOnFormModal({ open, addOn, onClose }: AddOnFormModalProps) {
               </FormField>
             ) : (
               <FormField
-                label={QUANTITY_LABEL[form.grantType as Exclude<AddOnGrantType, 'FEATURE'>]}
+                label={QUANTITY_LABEL[form.grantType as PackType]}
                 htmlFor="addon-quantity"
                 required
                 error={errors.grantsQuantity}
@@ -185,7 +242,7 @@ export function AddOnFormModal({ open, addOn, onClose }: AddOnFormModalProps) {
               label="Price (₹)"
               htmlFor="addon-price"
               required
-              hint={form.grantType === 'OCR_CREDITS' ? 'One-time.' : 'Per year, for the plan term.'}
+              hint={form.grantType === 'OCR_CREDITS' ? 'One-time.' : 'Yearly, GST included'}
               error={errors.price}
             >
               <Input
@@ -231,6 +288,10 @@ export function AddOnFormModal({ open, addOn, onClose }: AddOnFormModalProps) {
           {feature ? (
             <Text variant="caption" color="secondary">
               A feature add-on is bought once per shop.
+            </Text>
+          ) : staff ? (
+            <Text variant="caption" color="secondary">
+              Each one adds 1 staff member to the plan. More than one can be bought.
             </Text>
           ) : (
             <Checkbox

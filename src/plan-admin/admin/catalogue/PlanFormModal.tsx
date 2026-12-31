@@ -17,7 +17,13 @@ import type { AdminPlan, PlanFeature } from '@inventory-platform/plan/types';
 import { useSavePlanMutation } from '../../queries/admin.hooks';
 import { adminErrorMessage } from '../format';
 import { FEATURE_LABELS } from '../../ui/planPricing';
-import { emptyPlanForm, planFormState, toPlanRequest, type PlanFormState } from './catalogueForm';
+import {
+  BUSINESS_TYPE_OPTIONS,
+  emptyPlanForm,
+  planFormState,
+  toPlanRequest,
+  type PlanFormState,
+} from './catalogueForm';
 
 type TextKey = Exclude<keyof PlanFormState, 'unlimited' | 'features'>;
 
@@ -116,9 +122,26 @@ export function PlanFormModal({ open, plan, plans, onClose }: PlanFormModalProps
               ? null
               : field('code', 'Code', { required: true, hint: 'Fixed once created, e.g. GROWTH.' })}
             {field('planName', 'Name', { required: true })}
+            <FormField
+              label="Business type"
+              htmlFor="plan-verticalId"
+              hint={plan ? undefined : 'Fixed once created.'}
+            >
+              <Select
+                id="plan-verticalId"
+                value={form.verticalId}
+                options={BUSINESS_TYPE_OPTIONS}
+                onChange={(e) => set('verticalId', e.target.value)}
+                disabled={busy || plan !== null}
+              />
+            </FormField>
           </Inline>
           <Inline gap="md" flexWrap align="start">
-            {field('arcPrice', 'Annual price (₹)', { required: true, numeric: true })}
+            {field('arcPrice', 'Annual price (₹)', {
+              required: true,
+              numeric: true,
+              hint: 'Yearly, GST included',
+            })}
             {field('basePrice', 'Base price (₹)', {
               numeric: true,
               hint: 'Wallet credit never takes the plan below this. Empty for no floor.',
@@ -144,6 +167,9 @@ export function PlanFormModal({ open, plan, plans, onClose }: PlanFormModalProps
             {field('billingLimit', 'Billing value (₹)', { numeric: true })}
             {field('billCountLimit', 'Bills', { numeric: true })}
             {field('userLimit', 'Users', { numeric: true })}
+            {form.verticalId === 'hr'
+              ? field('staffLimit', 'Staff included (owner not counted)', { numeric: true })
+              : null}
           </Inline>
           <Inline gap="md" flexWrap align="start">
             {field('smsLimit', 'SMS', { numeric: true })}

@@ -179,6 +179,20 @@ describe('ShopsAuditPage', () => {
     });
   });
 
+  it('marksHrShopsAsHrOnly', () => {
+    queryMock.mockReturnValue({
+      data: page([
+        row({ shopName: 'First shop', verticalId: 'hr' }),
+        row({ shopId: 's2', shopName: 'Second shop', verticalId: 'medical' }),
+      ]),
+      isLoading: false,
+      isError: false,
+    });
+    renderPage();
+    expect(screen.getAllByText('HR only')).toHaveLength(1);
+    expect(screen.getByText('HR only').closest('tr')).toHaveTextContent('First shop');
+  });
+
   it('exportCapNoteShownWhenMoreThan5000Rows', () => {
     const base = page([row()]);
     queryMock.mockReturnValue({

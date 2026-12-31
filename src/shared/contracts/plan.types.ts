@@ -36,6 +36,10 @@ export interface PlanResponse {
   roleLimit?: number | null;
   /** Users on biometric attendance. Null = no cap. */
   attendanceUserLimit?: number | null;
+  /** "hr", or null for every business type except HR. */
+  verticalId?: string | null;
+  /** Staff an HR plan includes, owner not counted; null = no limit. */
+  staffLimit?: number | null;
   features?: PlanFeature[] | null;
   /** Marketing highlight chosen by the backend, e.g. MOST_POPULAR. */
   badge?: string | null;
@@ -183,7 +187,7 @@ export interface QuoteItem {
 }
 
 export type AddOnBillingType = 'ANNUAL' | 'ONE_TIME';
-export type AddOnGrantType = 'FEATURE' | 'SEATS' | 'SMS' | 'OCR_CREDITS';
+export type AddOnGrantType = 'FEATURE' | 'SEATS' | 'SMS' | 'OCR_CREDITS' | 'STAFF';
 
 /** Add-on sold at checkout, from GET /plans/addons. */
 export interface AddOnResponse {
@@ -193,6 +197,10 @@ export interface AddOnResponse {
   price: number;
   billingType: AddOnBillingType;
   grantType: AddOnGrantType;
+  /** "hr", or null for every business type except HR. */
+  verticalId?: string | null;
+  /** The HR plan a STAFF add-on extends; null otherwise. */
+  planCode?: string | null;
   grantsFeature: PlanFeature | null;
   grantsQuantity: number | null;
   stackable: boolean;

@@ -83,6 +83,8 @@ export function AddOnsPanel() {
                   <Text weight="semibold">{a.name}</Text>
                   <Text variant="caption" color="secondary">
                     {a.code}
+                    {a.verticalId === 'hr' ? ' · HR only' : ''}
+                    {a.planCode ? ` · for ${a.planCode}` : ''}
                   </Text>
                 </TableCell>
                 <TableCell>

@@ -346,6 +346,7 @@ export function ShopsAuditPage() {
                       {shop.shopName}
                     </Text>
                   </Link>
+                  {shop.verticalId === 'hr' ? <Badge variant="neutral">HR only</Badge> : null}
                   {shop.shopState ? (
                     <Text variant="caption" color="secondary">
                       {shop.shopState}

@@ -36,7 +36,14 @@ export const GRANT_TYPE_LABEL: Record<AddOnGrantType, string> = {
   SEATS: 'Extra users',
   SMS: 'SMS pack',
   OCR_CREDITS: 'OCR credits',
+  STAFF: 'Extra staff',
 };
+
+/** Fixed choices: HR plans are entered before the live vertical list offers HR. */
+export const BUSINESS_TYPE_OPTIONS = [
+  { value: '', label: 'All except HR' },
+  { value: 'hr', label: 'HR only' },
+];
 
 type Errors<T> = Partial<Record<keyof T, string>>;
 type Result<R, T> = { ok: true; request: R } | { ok: false; errors: Errors<T> };
@@ -93,6 +100,8 @@ export interface PlanFormState {
   badge: string;
   bestFor: string;
   linkedId: string;
+  verticalId: string;
+  staffLimit: string;
 }
 
 export const emptyPlanForm = (): PlanFormState => ({
@@ -115,6 +124,8 @@ export const emptyPlanForm = (): PlanFormState => ({
   badge: '',
   bestFor: '',
   linkedId: '',
+  verticalId: '',
+  staffLimit: '',
 });
 
 export const planFormState = (plan: AdminPlan): PlanFormState => ({
@@ -137,6 +148,8 @@ export const planFormState = (plan: AdminPlan): PlanFormState => ({
   badge: text(plan.badge),
   bestFor: text(plan.bestFor),
   linkedId: text(plan.linkedId),
+  verticalId: text(plan.verticalId),
+  staffLimit: numberText(plan.staffLimit),
 });
 
 const PLAN_COUNT_FIELDS = ['billCountLimit', 'smsLimit', 'whatsappLimit', 'ocrLimit'] as const;
@@ -182,6 +195,9 @@ export function toPlanRequest(
   const attendanceUserLimit = optionalWhole(form.attendanceUserLimit, 1);
   if (attendanceUserLimit === 'invalid')
     errors.attendanceUserLimit = 'At least 1, or empty for no cap.';
+  const hr = form.verticalId === 'hr';
+  const staffLimit = hr ? optionalWhole(form.staffLimit, 1) : null;
+  if (staffLimit === 'invalid') errors.staffLimit = 'At least 1, or empty for no limit.';
   const displayOrder = optionalWhole(form.displayOrder, 0, CATALOGUE_LIMITS.displayOrder);
   if (displayOrder === 'invalid') errors.displayOrder = `0–${CATALOGUE_LIMITS.displayOrder}.`;
 
@@ -211,6 +227,8 @@ export function toPlanRequest(
     badge: badge || null,
     bestFor: optional(form.bestFor),
     linkedId: form.linkedId || null,
+    verticalId: hr ? 'hr' : null,
+    staffLimit: staffLimit as number | null,
   }));
 }
 
@@ -225,6 +243,8 @@ export interface AddOnFormState {
   stackable: boolean;
   maxQuantity: string;
   displayOrder: string;
+  verticalId: string;
+  planCode: string;
 }
 
 export const emptyAddOnForm = (): AddOnFormState => ({
@@ -238,6 +258,8 @@ export const emptyAddOnForm = (): AddOnFormState => ({
   stackable: true,
   maxQuantity: '',
   displayOrder: '',
+  verticalId: '',
+  planCode: '',
 });
 
 export const addOnFormState = (addOn: AdminAddOn): AddOnFormState => ({
@@ -251,11 +273,14 @@ export const addOnFormState = (addOn: AdminAddOn): AddOnFormState => ({
   stackable: addOn.stackable,
   maxQuantity: numberText(addOn.maxQuantity),
   displayOrder: numberText(addOn.displayOrder),
+  verticalId: text(addOn.verticalId),
+  planCode: text(addOn.planCode),
 });
 
 /**
  * OCR credits are one-time, everything else annual; a feature add-on grants one feature and is
- * bought once. The form derives those instead of asking.
+ * bought once; an extra-staff add-on is for one HR plan, one person per unit. The form derives those
+ * instead of asking.
  */
 export function toAddOnRequest(
   form: AddOnFormState,
@@ -279,10 +304,12 @@ export function toAddOnRequest(
   }
 
   const feature = form.grantType === 'FEATURE';
+  const staff = form.grantType === 'STAFF';
+  if (staff && !form.planCode) errors.planCode = 'Choose the HR plan this goes with.';
   let grantsQuantity: number | null = null;
   if (feature) {
     if (!form.grantsFeature) errors.grantsFeature = 'Choose the feature it unlocks.';
-  } else {
+  } else if (!staff) {
     const n = optionalWhole(form.grantsQuantity, 1, CATALOGUE_LIMITS.grantsQuantity);
     if (n === null || n === 'invalid') {
       errors.grantsQuantity = `1–${CATALOGUE_LIMITS.grantsQuantity}.`;
@@ -304,6 +331,9 @@ export function toAddOnRequest(
     grantType: form.grantType,
     grantsFeature: feature ? (form.grantsFeature as PlanFeature) : null,
     ...(feature ? {} : { grantsQuantity, stackable: form.stackable }),
+    ...(staff ? { grantsQuantity: 1, stackable: true, billingType: 'ANNUAL' as const } : {}),
+    verticalId: staff || form.verticalId === 'hr' ? 'hr' : null,
+    planCode: staff ? form.planCode : null,
     maxQuantity: maxQuantity as number | null,
     displayOrder: displayOrder as number | null,
   }));
@@ -408,5 +438,7 @@ export function describeAddOnGrant(
       return `${(addOn.grantsQuantity ?? 0).toLocaleString('en-IN')} SMS`;
     case 'OCR_CREDITS':
       return `${(addOn.grantsQuantity ?? 0).toLocaleString('en-IN')} OCR credits`;
+    case 'STAFF':
+      return `${addOn.grantsQuantity ?? 0} extra staff`;
   }
 }
