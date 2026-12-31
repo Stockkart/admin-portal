@@ -29,6 +29,9 @@ type TextKey = Exclude<keyof PlanFormState, 'unlimited' | 'features'>;
 
 const FEATURES = Object.keys(FEATURE_LABELS) as PlanFeature[];
 
+const sameBusinessType = (plan: AdminPlan, verticalId: string) =>
+  (plan.verticalId === 'hr') === (verticalId === 'hr');
+
 export interface PlanFormModalProps {
   open: boolean;
   /** Null creates a new plan. */
@@ -47,13 +50,23 @@ export function PlanFormModal({ open, plan, plans, onClose }: PlanFormModalProps
 
   useEffect(() => {
     if (!open) return;
-    setForm(plan ? planFormState(plan) : emptyPlanForm());
+    const next = plan ? planFormState(plan) : emptyPlanForm();
+    // A saved link to the other business type is not offered, so it must not be sent unseen.
+    const linked = plans.find((p) => p.id === next.linkedId);
+    if (linked && !sameBusinessType(linked, next.verticalId)) next.linkedId = '';
+    setForm(next);
     setShowErrors(false);
     mutation.reset();
   }, [open, plan?.id]);
 
   const set = <K extends keyof PlanFormState>(key: K, value: PlanFormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
+
+  /** An upsell stays within one business type, so changing the type drops the choice. */
+  const setBusinessType = (verticalId: string) =>
+    setForm((prev) =>
+      prev.verticalId === verticalId ? prev : { ...prev, verticalId, linkedId: '' },
+    );
 
   const toggleFeature = (feature: PlanFeature, on: boolean) =>
     set('features', on ? [...form.features, feature] : form.features.filter((f) => f !== feature));
@@ -97,7 +110,7 @@ export function PlanFormModal({ open, plan, plans, onClose }: PlanFormModalProps
   const upsellOptions = [
     { value: '', label: 'None' },
     ...plans
-      .filter((p) => p.id !== plan?.id)
+      .filter((p) => p.id !== plan?.id && sameBusinessType(p, form.verticalId))
       .map((p) => ({ value: p.id, label: `${p.planName}${p.code ? ` (${p.code})` : ''}` })),
   ];
 
@@ -131,7 +144,7 @@ export function PlanFormModal({ open, plan, plans, onClose }: PlanFormModalProps
                 id="plan-verticalId"
                 value={form.verticalId}
                 options={BUSINESS_TYPE_OPTIONS}
-                onChange={(e) => set('verticalId', e.target.value)}
+                onChange={(e) => setBusinessType(e.target.value)}
                 disabled={busy || plan !== null}
               />
             </FormField>
