@@ -189,11 +189,7 @@ export function useAdminVouchersQuery(filters: VoucherListFilters, page: number)
 /** Live figures for a plan voucher being typed; null request means nothing to preview yet. */
 export function usePlanVoucherPreview(req: PlanVoucherPreviewRequest | null) {
   return useQuery({
-    queryKey: planKeys.adminVoucherPlanPreview(
-      req?.planCode ?? '',
-      req?.type ?? '',
-      req?.value ?? null,
-    ),
+    queryKey: planKeys.adminVoucherPlanPreview(req ?? {}),
     queryFn: () => planAdminApi.previewPlanVoucher(req as PlanVoucherPreviewRequest),
     enabled: req !== null,
     retry: false,

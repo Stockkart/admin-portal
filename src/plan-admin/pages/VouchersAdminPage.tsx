@@ -31,6 +31,7 @@ import {
 } from '../queries/admin.hooks';
 import { adminErrorMessage, formatAdminDate } from '../admin/format';
 import {
+  describeVoucherCut,
   describeVoucherTarget,
   describeVoucherValue,
   isLastVoucherPage,
@@ -177,7 +178,14 @@ export function VouchersAdminPage() {
                           </Text>
                         ) : null}
                       </TableCell>
-                      <TableCell>{describeVoucherValue(v)}</TableCell>
+                      <TableCell>
+                        {describeVoucherValue(v)}
+                        {v.cutBrokerId ? (
+                          <Text variant="caption" color="secondary">
+                            {describeVoucherCut(v)}
+                          </Text>
+                        ) : null}
+                      </TableCell>
                       <TableCell>{voucherUsage(v)}</TableCell>
                       <TableCell>{validity(v)}</TableCell>
                       <TableCell>

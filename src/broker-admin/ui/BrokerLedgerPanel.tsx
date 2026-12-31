@@ -20,6 +20,7 @@ import {
   Text,
 } from '@inventory-platform/ui-kit';
 import { formatRupees } from '../../plan-admin/ui/planPricing';
+import { partLabel } from '../../broker/model/partLabel';
 import { errorText, formatDateTime, orDash } from '../forms/brokerAdminForms';
 import { useBrokerLedgerQuery } from '../queries/hooks';
 
@@ -85,7 +86,7 @@ export function BrokerLedgerPanel({ brokerId }: { brokerId: string }) {
                       <TableCell>
                         <Link to={`?order=${encodeURIComponent(r.orderId)}`}>{r.orderId}</Link>
                       </TableCell>
-                      <TableCell>{r.part}</TableCell>
+                      <TableCell>{partLabel(r.part)}</TableCell>
                       <TableCell>{r.kind}</TableCell>
                       <TableCell>{formatRupees(r.amount)}</TableCell>
                       <TableCell>

@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { AdminVoucher } from '@inventory-platform/plan/types';
 import {
   TARGET_OPTIONS,
+  completeCut,
+  describeVoucherCut,
   describeVoucherTarget,
+  parseCutValue,
+  withPlan,
   describeVoucherValue,
   parseVoucherValue,
   voucherListFilters,
@@ -291,5 +295,80 @@ describe('isLastVoucherPage', () => {
     expect(isLastVoucherPage(99)).toBe(true);
     expect(isLastVoucherPage(100)).toBe(false);
     expect(isLastVoucherPage(3, 3)).toBe(false);
+  });
+});
+
+describe('broker cut', () => {
+  const hr = (over = {}) => ({
+    ...emptyVoucherForm('', 'HR_TEAM'),
+    type: 'FLAT_OFF' as const,
+    value: '100',
+    ...over,
+  });
+  const cut = { cutBrokerId: 'b1', cutValue: '10' };
+
+  it('sends the three cut fields together and never a brokerId', () => {
+    const result = toGenerateRequest(hr(cut));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.request).toMatchObject({ cutBrokerId: 'b1', cutType: 'PERCENT', cutValue: 10 });
+    expect(result.request).not.toHaveProperty('brokerId');
+  });
+
+  it('sends no cut field without a cut', () => {
+    const result = toGenerateRequest(hr({ cutType: 'FLAT' }));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    for (const key of ['cutBrokerId', 'cutType', 'cutValue']) {
+      expect(result.request).not.toHaveProperty(key);
+    }
+  });
+
+  it('needs both the broker and the value', () => {
+    expect(toGenerateRequest(hr({ cutBrokerId: 'b1' }))).toEqual({
+      ok: false,
+      errors: { cutValue: 'Enter a value above 0.' },
+    });
+    expect(toGenerateRequest(hr({ cutValue: '10' }))).toEqual({
+      ok: false,
+      errors: { cutBrokerId: 'Choose a broker.' },
+    });
+  });
+
+  it('sends an empty or zero discount as 0 only with a cut', () => {
+    for (const value of ['', '0']) {
+      const result = toGenerateRequest(hr({ ...cut, value }));
+      expect(result.ok && result.request.value).toBe(0);
+      expect(toGenerateRequest(hr({ value })).ok).toBe(false);
+    }
+    expect(toGenerateRequest(hr({ ...cut, value: 'abc' })).ok).toBe(false);
+  });
+
+  it('accepts what the API accepts as a cut value', () => {
+    expect(parseCutValue('PERCENT', '12.345678')).toEqual({ ok: true, value: 12.345678 });
+    expect(parseCutValue('PERCENT', '100.5')).toEqual({ ok: false, error: 'At most 100%.' });
+    expect(parseCutValue('PERCENT', '0').ok).toBe(false);
+    expect(parseCutValue('FLAT', '500.50')).toEqual({ ok: true, value: 500.5 });
+    expect(parseCutValue('FLAT', '500.505').ok).toBe(false);
+  });
+
+  it('is cleared by changing to a plan that is not HR, or to an add-on', () => {
+    const form = hr({ ...cut, cutType: 'FLAT' });
+    const empty = { cutBrokerId: '', cutType: 'PERCENT', cutValue: '' };
+    expect(withPlan(form, 'STARTER', false)).toMatchObject({ planCode: 'STARTER', ...empty });
+    expect(withPlan(form, 'HR_PRO', true)).toMatchObject({ planCode: 'HR_PRO', ...cut });
+    expect(withTarget(form, 'ADD_ON')).toMatchObject(empty);
+    expect(completeCut(withTarget(form, 'ADD_ON'))).toBeNull();
+  });
+
+  it('describes the broker and cut of a listed voucher', () => {
+    const paid = { cutBrokerId: 'b1', cutBrokerName: 'Test Broker' };
+    expect(describeVoucherCut(voucher({ ...paid, cutType: 'PERCENT', cutValue: 10 }))).toBe(
+      'Broker cut: Test Broker · 10%',
+    );
+    expect(describeVoucherCut(voucher({ ...paid, cutType: 'FLAT', cutValue: 500 }))).toBe(
+      'Broker cut: Test Broker · ₹500.00',
+    );
+    expect(describeVoucherCut(voucher())).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 import type {
   AdminVoucher,
+  BrokerCutType,
   VoucherGenerateRequest,
   VoucherListFilters,
   VoucherTarget,
@@ -34,6 +35,11 @@ export const typeOptionsFor = (target: VoucherTarget): { value: VoucherType; lab
     .filter((type) => target === 'ADD_ON' || type !== 'FREE_ADDON')
     .map((type) => ({ value: type, label: VOUCHER_TYPE_LABEL[type] }));
 
+export const CUT_TYPE_OPTIONS: { value: BrokerCutType; label: string }[] = [
+  { value: 'PERCENT', label: 'Percent' },
+  { value: 'FLAT', label: 'Amount (₹)' },
+];
+
 export interface VoucherFormState {
   target: VoucherTarget;
   mode: 'single' | 'batch';
@@ -51,7 +57,12 @@ export interface VoucherFormState {
   validFrom: string;
   validTo: string;
   note: string;
+  cutBrokerId: string;
+  cutType: BrokerCutType;
+  cutValue: string;
 }
+
+const NO_CUT = { cutBrokerId: '', cutType: 'PERCENT', cutValue: '' } as const;
 
 export const emptyVoucherForm = (addOnCode = '', planCode = ''): VoucherFormState => ({
   target: planCode ? 'PLAN' : 'ADD_ON',
@@ -70,6 +81,7 @@ export const emptyVoucherForm = (addOnCode = '', planCode = ''): VoucherFormStat
   validFrom: '',
   validTo: '',
   note: '',
+  ...NO_CUT,
 });
 
 /** Switching target clears the other target's code and any type the new target cannot use. */
@@ -81,7 +93,13 @@ export function withTarget(form: VoucherFormState, target: VoucherTarget): Vouch
     addOnCode: target === 'ADD_ON' ? form.addOnCode : '',
     planCode: target === 'PLAN' ? form.planCode : '',
     type: target === 'PLAN' ? 'PERCENT_OFF' : 'FREE_ADDON',
+    ...NO_CUT,
   };
+}
+
+/** Only an HR plan's voucher can carry a cut, so any other plan drops it. */
+export function withPlan(form: VoucherFormState, planCode: string, isHr: boolean) {
+  return { ...form, planCode, ...(isHr ? {} : NO_CUT) };
 }
 
 /** Rupees or percent with at most two decimals, as the API stores them. */
@@ -99,23 +117,53 @@ function optional(input: string): string | undefined {
 export type VoucherValueResult = { ok: true; value: number } | { ok: false; error: string };
 
 /**
- * The discount a ₹ or percent voucher takes: a plain number with up to two decimals, above 0, and
- * at most 100 for a percent. The API validates it again and has the final say.
+ * The discount a ₹ or percent voucher takes: a plain number with up to two decimals, above 0 (or 0
+ * with `allowZero`), and at most 100 for a percent. The API validates it again and has the final say.
  */
-export function parseVoucherValue(type: VoucherType, input: string): VoucherValueResult {
+export function parseVoucherValue(
+  type: VoucherType,
+  input: string,
+  allowZero = false,
+): VoucherValueResult {
+  return parseAmount(input, type === 'PERCENT_OFF', MONEY, allowZero);
+}
+
+/** A percent cut may be finer than paise; the API takes up to six decimals. */
+const CUT_PERCENT = /^\d+(\.\d{1,6})?$/;
+
+export function parseCutValue(type: BrokerCutType, input: string): VoucherValueResult {
+  const percent = type === 'PERCENT';
+  return parseAmount(input, percent, percent ? CUT_PERCENT : MONEY, false);
+}
+
+function parseAmount(
+  input: string,
+  percent: boolean,
+  pattern: RegExp,
+  allowZero: boolean,
+): VoucherValueResult {
   const trimmed = input.trim();
-  if (!MONEY.test(trimmed)) {
+  if (!pattern.test(trimmed)) {
     return {
       ok: false,
       error: trimmed ? 'Enter a number like 1500 or 99.50.' : 'Enter a value above 0.',
     };
   }
   const parsed = Number(trimmed);
-  if (parsed <= 0) {
+  if (parsed === 0 && !allowZero) {
     return { ok: false, error: 'Enter a value above 0.' };
   }
-  if (type === 'PERCENT_OFF' && parsed > 100) return { ok: false, error: 'At most 100%.' };
+  if (percent && parsed > 100) return { ok: false, error: 'At most 100%.' };
   return { ok: true, value: parsed };
+}
+
+/** The cut to send, once a plan voucher has both a broker and a usable value. */
+export function completeCut(form: VoucherFormState) {
+  if (form.target !== 'PLAN' || !form.cutBrokerId) return null;
+  const parsed = parseCutValue(form.cutType, form.cutValue);
+  return parsed.ok
+    ? { cutBrokerId: form.cutBrokerId, cutType: form.cutType, cutValue: parsed.value }
+    : null;
 }
 
 /**
@@ -159,9 +207,22 @@ export function toGenerateRequest(form: VoucherFormState): VoucherFormResult {
     errors.addOnCode = 'Choose an add-on.';
   }
 
+  // A half-filled cut counts, so the discount is not flagged while the cut is being typed.
+  const hasCut = isPlan && Boolean(form.cutBrokerId || form.cutValue.trim());
+  if (hasCut) {
+    if (!form.cutBrokerId) errors.cutBrokerId = 'Choose a broker.';
+    const parsed = parseCutValue(form.cutType, form.cutValue);
+    if (!parsed.ok) errors.cutValue = parsed.error;
+  }
+
   let value: number | undefined;
   if (form.type !== 'FREE_ADDON') {
-    const parsed = parseVoucherValue(form.type, form.value);
+    // With a cut the discount may be nothing, so the broker is paid on a full-price sale.
+    const parsed = parseVoucherValue(
+      form.type,
+      hasCut ? form.value.trim() || '0' : form.value,
+      hasCut,
+    );
     if (parsed.ok) value = parsed.value;
     else errors.value = parsed.error;
   }
@@ -191,7 +252,7 @@ export function toGenerateRequest(form: VoucherFormState): VoucherFormResult {
         : { count, prefix: prefix || undefined }),
       target: form.target,
       ...(isPlan
-        ? { planCode: form.planCode, type: form.type, value }
+        ? { planCode: form.planCode, type: form.type, value, ...completeCut(form) }
         : { addOnCode: form.addOnCode, type: form.type, value, quantity: quantity ?? 1 }),
       maxRedemptions,
       singleUsePerShop: form.singleUsePerShop,
@@ -268,6 +329,16 @@ export function describeVoucherTarget(
   if (voucher.target === 'PLAN') return `Plan: ${voucher.planName ?? voucher.planCode ?? ''}`;
   const code = voucher.addOnCode ?? '';
   return `Add-on: ${addOnName?.(code) ?? code}`;
+}
+
+/** The broker a listed voucher pays and how much; null when it pays none. */
+export function describeVoucherCut(
+  voucher: Pick<AdminVoucher, 'cutBrokerId' | 'cutBrokerName' | 'cutType' | 'cutValue'>,
+): string | null {
+  if (!voucher.cutBrokerId) return null;
+  const cut =
+    voucher.cutType === 'PERCENT' ? `${voucher.cutValue}%` : formatRupees(voucher.cutValue ?? 0);
+  return `Broker cut: ${voucher.cutBrokerName ?? voucher.cutBrokerId} · ${cut}`;
 }
 
 /** The API returns a plain list per page, so a short page is the last one. */

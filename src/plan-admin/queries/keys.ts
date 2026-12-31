@@ -48,8 +48,9 @@ export const planKeys = {
       filters.target ?? 'all',
       page,
     ] as const,
-  adminVoucherPlanPreview: (planCode: string, type: string, value: number | null) =>
-    [...base.all, 'admin-vouchers', 'plan-preview', planCode, type, value] as const,
+  /** The whole request, so no answer is reused for a different discount or broker cut. */
+  adminVoucherPlanPreview: (request: object) =>
+    [...base.all, 'admin-vouchers', 'plan-preview', request] as const,
   adminVoucherRedemptions: (id: string) =>
     [...base.all, 'admin-vouchers', 'redemptions', id] as const,
   adminWalletPreview: (shopId: string, amount: number) =>

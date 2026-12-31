@@ -36,6 +36,12 @@ describe('BrokerEarningsPage', () => {
     expect(earnings).toHaveBeenCalledWith(0, 20);
   });
 
+  it('reads a voucher cut row as "Voucher commission"', async () => {
+    earnings.mockResolvedValue(rows(1).map((r) => ({ ...r, part: 'VOUCHER_CUT' })));
+    renderBroker(<BrokerEarningsPage />);
+    expect(await screen.findByText('Voucher commission')).toBeInTheDocument();
+  });
+
   it('pages forward while full pages come back', async () => {
     earnings.mockResolvedValueOnce(rows(20)).mockResolvedValue(rows(3));
     renderBroker(<BrokerEarningsPage />);

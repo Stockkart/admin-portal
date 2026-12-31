@@ -17,9 +17,11 @@ import { useNotify } from '@inventory-platform/session';
 import type {
   AdminAddOn,
   AdminVoucher,
+  BrokerCutType,
   VoucherTarget,
   VoucherType,
 } from '@inventory-platform/plan/types';
+import { useBrokersQuery } from '../../../broker-admin/queries/hooks';
 import {
   useAdminPlansQuery,
   useGenerateVouchersMutation,
@@ -27,15 +29,21 @@ import {
 } from '../../queries/admin.hooks';
 import { adminErrorMessage } from '../format';
 import {
+  CUT_TYPE_OPTIONS,
   emptyVoucherForm,
   TARGET_OPTIONS,
   toGenerateRequest,
   typeOptionsFor,
   VOUCHER_MAX_BATCH,
+  withPlan,
   withTarget,
   type VoucherFormState,
 } from './voucherForm';
-import { describePlanVoucherPreview, previewRequestFor } from './planVoucherPreview';
+import {
+  describeBrokerCutPreview,
+  describePlanVoucherPreview,
+  previewRequestFor,
+} from './planVoucherPreview';
 
 const MODE_OPTIONS = [
   { value: 'single', label: 'One code' },
@@ -43,6 +51,68 @@ const MODE_OPTIONS = [
 ] as const;
 
 const PREVIEW_DEBOUNCE_MS = 300;
+
+interface BrokerCutFieldsProps {
+  form: VoucherFormState;
+  errors: Partial<Record<keyof VoucherFormState, string>>;
+  disabled: boolean;
+  set: <K extends keyof VoucherFormState>(key: K, value: VoucherFormState[K]) => void;
+}
+
+/** Mounted only for an HR plan, so brokers are fetched only when one can be paid. */
+function BrokerCutFields({ form, errors, disabled, set }: BrokerCutFieldsProps) {
+  const brokers = useBrokersQuery('APPROVED');
+  const percent = form.cutType === 'PERCENT';
+  const brokerOptions = [
+    { value: '', label: brokers.isLoading ? 'Loading brokers…' : 'No broker' },
+    ...(brokers.data ?? []).map((b) => ({ value: b.id, label: `${b.name} (${b.email})` })),
+  ];
+
+  return (
+    <Stack gap="sm">
+      <Text weight="semibold">Broker cut (optional)</Text>
+      {brokers.isError ? (
+        <Alert variant="danger">
+          {adminErrorMessage(brokers.error, 'Could not load brokers.')}
+        </Alert>
+      ) : null}
+      <Inline gap="md" flexWrap align="start">
+        <FormField label="Broker" htmlFor="voucher-cut-broker" error={errors.cutBrokerId}>
+          <Select
+            id="voucher-cut-broker"
+            value={form.cutBrokerId}
+            options={brokerOptions}
+            onChange={(e) => set('cutBrokerId', e.target.value)}
+            disabled={disabled || brokers.isLoading}
+          />
+        </FormField>
+        <FormField label="Cut type" htmlFor="voucher-cut-type">
+          <Select
+            id="voucher-cut-type"
+            value={form.cutType}
+            options={CUT_TYPE_OPTIONS}
+            onChange={(e) => set('cutType', e.target.value as BrokerCutType)}
+            disabled={disabled}
+          />
+        </FormField>
+        <FormField
+          label={percent ? 'Cut (%)' : 'Cut (₹)'}
+          htmlFor="voucher-cut-value"
+          hint={percent ? 'A percentage is taken on the price without GST.' : undefined}
+          error={errors.cutValue}
+        >
+          <Input
+            id="voucher-cut-value"
+            inputMode="decimal"
+            value={form.cutValue}
+            onChange={(e) => set('cutValue', e.target.value)}
+            disabled={disabled}
+          />
+        </FormField>
+      </Inline>
+    </Stack>
+  );
+}
 
 export interface GenerateVoucherModalProps {
   open: boolean;
@@ -67,16 +137,32 @@ export function GenerateVoucherModal({
   // The preview follows what was typed 300 ms ago, so it is only trusted once it has caught up.
   const typed = useMemo(
     () => previewRequestFor(form),
-    [form.target, form.planCode, form.type, form.value],
+    [
+      form.target,
+      form.planCode,
+      form.type,
+      form.value,
+      form.cutBrokerId,
+      form.cutType,
+      form.cutValue,
+    ],
   );
   const settled = useDebouncedValue(typed, PREVIEW_DEBOUNCE_MS);
   const caughtUp = typed === settled;
   const preview = usePlanVoucherPreview(isPlan ? settled : null);
   const previewLine = preview.data ? describePlanVoucherPreview(preview.data) : null;
+  const cutLine = preview.data ? describeBrokerCutPreview(preview.data) : null;
+  const isHrPlan = (code: string) => plans.data?.find((p) => p.code === code)?.verticalId === 'hr';
+  const showCut = isPlan && isHrPlan(form.planCode);
+  const hasCut = Boolean(form.cutBrokerId || form.cutValue.trim());
   const previewBlocks =
     isPlan &&
     typed !== null &&
-    (!caughtUp || preview.isFetching || preview.isError || previewLine?.allowed === false);
+    (!caughtUp ||
+      preview.isFetching ||
+      preview.isError ||
+      previewLine?.allowed === false ||
+      cutLine?.allowed === false);
   const result = toGenerateRequest(form);
   const errors = showErrors && !result.ok ? result.errors : {};
   const busy = mutation.isPending;
@@ -234,7 +320,9 @@ export function GenerateVoucherModal({
                     id="voucher-plan"
                     value={form.planCode}
                     options={planOptions}
-                    onChange={(e) => set('planCode', e.target.value)}
+                    onChange={(e) =>
+                      setForm((prev) => withPlan(prev, e.target.value, isHrPlan(e.target.value)))
+                    }
                     disabled={busy || plans.isLoading}
                   />
                 </FormField>
@@ -262,7 +350,8 @@ export function GenerateVoucherModal({
                 <FormField
                   label={form.type === 'PERCENT_OFF' ? 'Percent' : 'Amount (₹)'}
                   htmlFor="voucher-value"
-                  required
+                  required={!(showCut && hasCut)}
+                  hint={showCut && hasCut ? 'Leave empty for no discount.' : undefined}
                   error={errors.value}
                 >
                   <Input
@@ -293,18 +382,34 @@ export function GenerateVoucherModal({
               )}
             </Inline>
 
+            {showCut ? (
+              <BrokerCutFields form={form} errors={errors} disabled={busy} set={set} />
+            ) : null}
+
             {isPlan && typed ? (
-              <Text
-                variant="caption"
-                color={previewLine?.allowed === false || preview.isError ? 'danger' : 'secondary'}
-                aria-live="polite"
-              >
-                {preview.isError
-                  ? adminErrorMessage(preview.error, 'Could not check this discount. Try again.')
-                  : previewLine && caughtUp && !preview.isFetching
-                  ? previewLine.text
-                  : 'Checking the price…'}
-              </Text>
+              <Stack gap="none" aria-live="polite">
+                {preview.isError ? (
+                  <Text variant="caption" color="danger">
+                    {adminErrorMessage(preview.error, 'Could not check this discount. Try again.')}
+                  </Text>
+                ) : previewLine && caughtUp && !preview.isFetching ? (
+                  [previewLine, cutLine].map((line) =>
+                    line ? (
+                      <Text
+                        key={line.text}
+                        variant="caption"
+                        color={line.allowed ? 'secondary' : 'danger'}
+                      >
+                        {line.text}
+                      </Text>
+                    ) : null,
+                  )
+                ) : (
+                  <Text variant="caption" color="secondary">
+                    Checking the price…
+                  </Text>
+                )}
+              </Stack>
             ) : null}
 
             <Inline gap="md" flexWrap align="start">

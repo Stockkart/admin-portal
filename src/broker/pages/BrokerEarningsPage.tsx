@@ -14,6 +14,7 @@ import {
 import { formatDateTime } from '../../broker-admin/forms/brokerAdminForms';
 import { formatRupees } from '../../plan-admin/ui/planPricing';
 import { brokerErrorMessage } from '../forms/brokerForms';
+import { partLabel } from '../model/partLabel';
 import { useBrokerEarningsQuery } from '../queries/hooks';
 
 const PAGE_SIZE = 20;
@@ -34,7 +35,7 @@ export function BrokerEarningsPage() {
           <CardBody>
             <Inline justify="between" align="center" gap="sm" flexWrap>
               <Stack gap="none">
-                <Text weight="semibold">{row.part}</Text>
+                <Text weight="semibold">{partLabel(row.part)}</Text>
                 <Text variant="caption" color="secondary">
                   Order {row.orderId} · {formatDateTime(row.createdAt)}
                 </Text>

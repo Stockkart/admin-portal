@@ -18,6 +18,7 @@ import {
   Text,
 } from '@inventory-platform/ui-kit';
 import { formatRupees } from '../../plan-admin/ui/planPricing';
+import { partLabel } from '../../broker/model/partLabel';
 import { errorText, formatDateTime } from '../forms/brokerAdminForms';
 import type { PendingOrder } from '../model/types';
 
@@ -82,7 +83,7 @@ export function OrderQueue({
                     {order.rows.map((row) => (
                       <TableRow key={row.id}>
                         <TableCell>{row.brokerId}</TableCell>
-                        <TableCell>{row.part}</TableCell>
+                        <TableCell>{partLabel(row.part)}</TableCell>
                         <TableCell>{formatRupees(row.amount)}</TableCell>
                         <TableCell>
                           <Badge variant="neutral">{row.state}</Badge>

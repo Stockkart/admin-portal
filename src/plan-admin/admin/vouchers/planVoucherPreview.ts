@@ -3,14 +3,16 @@ import type {
   PlanVoucherPreviewResponse,
 } from '@inventory-platform/plan/types';
 import { formatRupees } from '../../ui/planPricing';
-import { parseVoucherValue, type VoucherFormState } from './voucherForm';
+import { completeCut, parseVoucherValue, type VoucherFormState } from './voucherForm';
 
 /** The request the preview needs, or null while the form cannot be priced yet. */
 export function previewRequestFor(form: VoucherFormState): PlanVoucherPreviewRequest | null {
   if (form.target !== 'PLAN' || !form.planCode || form.type === 'FREE_ADDON') return null;
-  const parsed = parseVoucherValue(form.type, form.value);
+  const cut = completeCut(form);
+  const typed = cut ? form.value.trim() || '0' : form.value;
+  const parsed = parseVoucherValue(form.type, typed, cut !== null);
   if (!parsed.ok) return null;
-  return { planCode: form.planCode, type: form.type, value: parsed.value };
+  return { planCode: form.planCode, type: form.type, value: parsed.value, ...cut };
 }
 
 export interface PlanVoucherPreviewLine {
@@ -34,4 +36,19 @@ export function describePlanVoucherPreview(
     parts.push(`max ${formatRupees(preview.maxFlat)} off${percent}`);
   }
   return { text: parts.join(' · '), allowed: true };
+}
+
+/** The broker's side of the preview, as the API answered it; null when no cut was asked for. */
+export function describeBrokerCutPreview(
+  preview: PlanVoucherPreviewResponse,
+): PlanVoucherPreviewLine | null {
+  if (preview.cutAllowed == null) return null;
+  if (!preview.cutAllowed)
+    return { text: preview.cutMessage ?? 'This broker cut is not allowed.', allowed: false };
+  return {
+    text: `Broker gets ${formatRupees(preview.cutAmount ?? 0)} · most allowed ${formatRupees(
+      preview.cutMax ?? 0,
+    )}`,
+    allowed: true,
+  };
 }
