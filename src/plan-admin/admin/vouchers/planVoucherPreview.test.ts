@@ -105,17 +105,26 @@ describe('broker cut preview', () => {
   });
 
   it('shows the API amounts as returned', () => {
-    expect(
-      describeBrokerCutPreview(preview({ cutAllowed: true, cutAmount: 123.45, cutMax: 999 })),
-    ).toEqual({ text: 'Broker gets ₹123.45 · most allowed ₹999.00', allowed: true });
+    const answer = preview({ cutAllowed: true, cutAmount: 123.45, cutMax: 999 });
+    expect(describeBrokerCutPreview(answer, true)).toEqual({
+      text: 'Broker gets ₹123.45 · most allowed ₹999.00',
+      allowed: true,
+    });
   });
 
   it('shows the API message when the cut is not allowed', () => {
     const refused = preview({ cutAllowed: false, cutMessage: 'Too much.', cutAmount: 1 });
-    expect(describeBrokerCutPreview(refused)).toEqual({ text: 'Too much.', allowed: false });
+    expect(describeBrokerCutPreview(refused, true)).toEqual({ text: 'Too much.', allowed: false });
+  });
+
+  it('does not allow a cut the API did not check', () => {
+    expect(describeBrokerCutPreview(preview(), true)).toEqual({
+      text: 'Could not check the broker cut. Try again.',
+      allowed: false,
+    });
   });
 
   it('says nothing when no cut was asked for', () => {
-    expect(describeBrokerCutPreview(preview())).toBeNull();
+    expect(describeBrokerCutPreview(preview(), false)).toBeNull();
   });
 });

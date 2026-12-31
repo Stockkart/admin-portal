@@ -38,13 +38,20 @@ export function describePlanVoucherPreview(
   return { text: parts.join(' · '), allowed: true };
 }
 
-/** The broker's side of the preview, as the API answered it; null when no cut was asked for. */
+/**
+ * The broker's side of the preview, as the API answered it; null when no cut was asked for. Only an
+ * explicit yes allows a cut.
+ */
 export function describeBrokerCutPreview(
   preview: PlanVoucherPreviewResponse,
+  askedForCut: boolean,
 ): PlanVoucherPreviewLine | null {
-  if (preview.cutAllowed == null) return null;
-  if (!preview.cutAllowed)
-    return { text: preview.cutMessage ?? 'This broker cut is not allowed.', allowed: false };
+  if (!askedForCut) return null;
+  if (preview.cutAllowed !== true)
+    return {
+      text: preview.cutMessage ?? 'Could not check the broker cut. Try again.',
+      allowed: false,
+    };
   return {
     text: `Broker gets ${formatRupees(preview.cutAmount ?? 0)} · most allowed ${formatRupees(
       preview.cutMax ?? 0,

@@ -76,16 +76,17 @@ function BrokerCutFields({ form, errors, disabled, set }: BrokerCutFieldsProps) 
           {adminErrorMessage(brokers.error, 'Could not load brokers.')}
         </Alert>
       ) : null}
+      {/* On its own row: inside a wrapping row, a long name and email would widen it past the dialog. */}
+      <FormField label="Broker" htmlFor="voucher-cut-broker" error={errors.cutBrokerId}>
+        <Select
+          id="voucher-cut-broker"
+          value={form.cutBrokerId}
+          options={brokerOptions}
+          onChange={(e) => set('cutBrokerId', e.target.value)}
+          disabled={disabled || brokers.isLoading}
+        />
+      </FormField>
       <Inline gap="md" flexWrap align="start">
-        <FormField label="Broker" htmlFor="voucher-cut-broker" error={errors.cutBrokerId}>
-          <Select
-            id="voucher-cut-broker"
-            value={form.cutBrokerId}
-            options={brokerOptions}
-            onChange={(e) => set('cutBrokerId', e.target.value)}
-            disabled={disabled || brokers.isLoading}
-          />
-        </FormField>
         <FormField label="Cut type" htmlFor="voucher-cut-type">
           <Select
             id="voucher-cut-type"
@@ -151,7 +152,9 @@ export function GenerateVoucherModal({
   const caughtUp = typed === settled;
   const preview = usePlanVoucherPreview(isPlan ? settled : null);
   const previewLine = preview.data ? describePlanVoucherPreview(preview.data) : null;
-  const cutLine = preview.data ? describeBrokerCutPreview(preview.data) : null;
+  const cutLine = preview.data
+    ? describeBrokerCutPreview(preview.data, Boolean(settled?.cutBrokerId))
+    : null;
   const isHrPlan = (code: string) => plans.data?.find((p) => p.code === code)?.verticalId === 'hr';
   const showCut = isPlan && isHrPlan(form.planCode);
   const hasCut = Boolean(form.cutBrokerId || form.cutValue.trim());
@@ -161,6 +164,8 @@ export function GenerateVoucherModal({
     (!caughtUp ||
       preview.isFetching ||
       preview.isError ||
+      // Offline, the request is paused: no answer yet, so nothing has been checked.
+      !preview.data ||
       previewLine?.allowed === false ||
       cutLine?.allowed === false);
   const result = toGenerateRequest(form);

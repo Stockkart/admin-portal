@@ -133,7 +133,11 @@ const CUT_PERCENT = /^\d+(\.\d{1,6})?$/;
 
 export function parseCutValue(type: BrokerCutType, input: string): VoucherValueResult {
   const percent = type === 'PERCENT';
-  return parseAmount(input, percent, percent ? CUT_PERCENT : MONEY, false);
+  const pattern = percent ? CUT_PERCENT : MONEY;
+  if (input.trim() && !pattern.test(input.trim())) {
+    return { ok: false, error: `Enter a number above 0. Up to ${percent ? 6 : 2} decimals.` };
+  }
+  return parseAmount(input, percent, pattern, false);
 }
 
 function parseAmount(
@@ -305,6 +309,8 @@ export function toUpdateRequest(
 }
 
 export function describeVoucherValue(voucher: Pick<AdminVoucher, 'type' | 'value'>): string {
+  // Only a broker-cut voucher can be issued with nothing off.
+  if (voucher.value === 0) return 'No discount';
   switch (voucher.type) {
     case 'FREE_ADDON':
       return 'Free';

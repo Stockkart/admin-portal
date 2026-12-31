@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { onlineManager } from '@tanstack/react-query';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderAdmin } from '../../../broker-admin/testing/renderAdmin';
@@ -53,6 +54,7 @@ beforeEach(() => {
   api.generateVouchers.mockResolvedValue([{ code: 'X-1' }]);
 });
 afterEach(() => {
+  onlineManager.setOnline(true);
   cleanup();
   vi.clearAllMocks();
 });
@@ -141,6 +143,27 @@ describe('GenerateVoucherModal broker cut', () => {
     await choosePlan('Team');
     await fillCut();
     expect(await screen.findByText('Team has no base price')).toBeInTheDocument();
+    expect(create()).toBeDisabled();
+  });
+
+  it('blocks creation while offline leaves the discount unchecked', async () => {
+    show();
+    await choosePlan('Starter');
+    onlineManager.setOnline(false);
+    type(/^Percent/, '5');
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(api.previewPlanVoucher).not.toHaveBeenCalled();
+    expect(create()).toBeDisabled();
+  });
+
+  it('blocks creation when the answer does not say the cut is allowed', async () => {
+    api.previewPlanVoucher.mockResolvedValue(preview({ cutAllowed: undefined }));
+    show();
+    await choosePlan('Team');
+    await fillCut();
+    expect(
+      await screen.findByText('Could not check the broker cut. Try again.'),
+    ).toBeInTheDocument();
     expect(create()).toBeDisabled();
   });
 

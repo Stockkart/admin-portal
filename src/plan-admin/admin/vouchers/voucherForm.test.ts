@@ -162,6 +162,8 @@ describe('display helpers', () => {
     expect(describeVoucherValue({ type: 'FREE_ADDON', value: null })).toBe('Free');
     expect(describeVoucherValue({ type: 'PERCENT_OFF', value: 20 })).toBe('20% off');
     expect(describeVoucherValue({ type: 'FLAT_OFF', value: 1500 })).toBe('₹1,500.00 off');
+    expect(describeVoucherValue({ type: 'PERCENT_OFF', value: 0 })).toBe('No discount');
+    expect(describeVoucherValue({ type: 'FLAT_OFF', value: 0 })).toBe('No discount');
     expect(voucherUsage(voucher())).toBe('3 / 10 (+1 held)');
     expect(voucherUsage(voucher({ maxRedemptions: null, reservedCount: 0 }))).toBe('3');
   });
@@ -350,6 +352,21 @@ describe('broker cut', () => {
     expect(parseCutValue('PERCENT', '0').ok).toBe(false);
     expect(parseCutValue('FLAT', '500.50')).toEqual({ ok: true, value: 500.5 });
     expect(parseCutValue('FLAT', '500.505').ok).toBe(false);
+  });
+
+  it('says what a cut value may be', () => {
+    for (const input of ['-5', 'abc', '1.1234567']) {
+      expect(parseCutValue('PERCENT', input)).toEqual({
+        ok: false,
+        error: 'Enter a number above 0. Up to 6 decimals.',
+      });
+    }
+    for (const input of ['-5', 'abc', '1.005']) {
+      expect(parseCutValue('FLAT', input)).toEqual({
+        ok: false,
+        error: 'Enter a number above 0. Up to 2 decimals.',
+      });
+    }
   });
 
   it('is cleared by changing to a plan that is not HR, or to an add-on', () => {
