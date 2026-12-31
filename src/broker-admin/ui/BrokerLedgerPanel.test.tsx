@@ -45,6 +45,12 @@ describe('BrokerLedgerPanel', () => {
     expect(api.ledger).toHaveBeenCalledWith({ brokerId: 'b1', orderId: undefined });
   });
 
+  it('reads a voucher cut row as "Voucher commission"', async () => {
+    api.ledger.mockResolvedValue({ rows: [row({ part: 'VOUCHER_CUT' })] });
+    show();
+    expect(await screen.findByText('Voucher commission')).toBeInTheDocument();
+  });
+
   it('filters the rows by kind in the browser', async () => {
     api.ledger.mockResolvedValue({
       rows: [row({}), row({ id: 'r2', kind: 'PAYOUT', amount: 500 })],

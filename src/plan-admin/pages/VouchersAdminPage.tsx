@@ -31,6 +31,7 @@ import {
 } from '../queries/admin.hooks';
 import { adminErrorMessage, formatAdminDate } from '../admin/format';
 import {
+  describeVoucherCut,
   describeVoucherTarget,
   describeVoucherValue,
   isLastVoucherPage,
@@ -63,6 +64,8 @@ export function VouchersAdminPage() {
   const rows = query.data ?? [];
   const catalogue = addOns.data ?? [];
   const addOnName = new Map(catalogue.map((a) => [a.code, a.name]));
+  // The API refuses vouchers for extra staff, so none exist and none can be created.
+  const voucherable = catalogue.filter((a) => a.grantType !== 'STAFF');
 
   const confirmToggle = (reason: string) => {
     if (!toggling) return;
@@ -110,7 +113,7 @@ export function VouchersAdminPage() {
                   value={addOnCode}
                   options={[
                     { value: '', label: 'All add-ons' },
-                    ...catalogue.map((a) => ({ value: a.code, label: a.name })),
+                    ...voucherable.map((a) => ({ value: a.code, label: a.name })),
                   ]}
                   onChange={(e) => {
                     setAddOnCode(e.target.value);
@@ -177,7 +180,14 @@ export function VouchersAdminPage() {
                           </Text>
                         ) : null}
                       </TableCell>
-                      <TableCell>{describeVoucherValue(v)}</TableCell>
+                      <TableCell>
+                        {describeVoucherValue(v)}
+                        {v.cutBrokerId ? (
+                          <Text as="p" variant="caption" color="secondary">
+                            {describeVoucherCut(v)}
+                          </Text>
+                        ) : null}
+                      </TableCell>
                       <TableCell>{voucherUsage(v)}</TableCell>
                       <TableCell>{validity(v)}</TableCell>
                       <TableCell>
@@ -224,8 +234,10 @@ export function VouchersAdminPage() {
 
       <GenerateVoucherModal
         open={generating}
-        addOns={catalogue.filter((a) => a.active)}
-        defaultAddOnCode={catalogue.some((a) => a.active && a.code === addOnCode) ? addOnCode : ''}
+        addOns={voucherable.filter((a) => a.active)}
+        defaultAddOnCode={
+          voucherable.some((a) => a.active && a.code === addOnCode) ? addOnCode : ''
+        }
         onClose={() => setGenerating(false)}
       />
       <EditVoucherModal voucher={editing} onClose={() => setEditing(null)} />

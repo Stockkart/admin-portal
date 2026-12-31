@@ -72,7 +72,7 @@ export interface AdminAddOn extends AddOnResponse {
   updatedAt: string | null;
 }
 
-/** Create or full edit; `code` is fixed after create, as is `grantType`. */
+/** Create or full edit; `code`, `grantType`, `verticalId` and `planCode` are fixed after create. */
 export interface AddOnAdminRequest {
   code: string;
   name: string;
@@ -88,6 +88,9 @@ export interface AddOnAdminRequest {
   stackable?: boolean;
   maxQuantity: number | null;
   displayOrder: number | null;
+  verticalId: 'hr' | null;
+  /** STAFF add-ons only. */
+  planCode: string | null;
 }
 
 /** GET /admin/plans: the catalogue including hidden plans. */
@@ -119,6 +122,9 @@ export interface PlanAdminRequest {
   badge: string | null;
   bestFor: string | null;
   linkedId: string | null;
+  verticalId: 'hr' | null;
+  /** HR plans only. The API clears it when an update leaves it out, so every save sends it. */
+  staffLimit: number | null;
 }
 
 export interface AddOnGrantRequest {
@@ -161,6 +167,9 @@ export interface ShopAddOn {
   live: boolean;
 }
 
+/** How a broker cut is given: a percent of the price without GST, or rupees. */
+export type BrokerCutType = 'PERCENT' | 'FLAT';
+
 export interface AdminVoucher {
   id: string;
   code: string;
@@ -182,6 +191,13 @@ export interface AdminVoucher {
   active: boolean;
   note: string | null;
   batchId: string | null;
+  /** The broker who made the voucher; null for admin-made ones. */
+  brokerId?: string | null;
+  /** The broker this HR plan voucher pays; null means no cut. */
+  cutBrokerId?: string | null;
+  cutBrokerName?: string | null;
+  cutType?: BrokerCutType | null;
+  cutValue?: number | null;
   createdByUserId: string | null;
   createdAt: string | null;
 }
@@ -205,6 +221,11 @@ export interface VoucherGenerateRequest {
   validFrom?: string;
   validTo?: string;
   note?: string;
+  /** The broker this HR plan voucher pays; null or omitted means no cut. The three go together. */
+  cutBrokerId?: string;
+  cutType?: BrokerCutType;
+  /** Percent of the price without GST, or rupees. */
+  cutValue?: number;
 }
 
 /** What the admin has typed so far for a plan voucher; nothing is saved. */
@@ -212,6 +233,11 @@ export interface PlanVoucherPreviewRequest {
   planCode: string;
   type: VoucherType;
   value: number | null;
+  /** The broker this HR plan voucher pays; null or omitted means no cut. The three go together. */
+  cutBrokerId?: string;
+  cutType?: BrokerCutType;
+  /** Percent of the price without GST, or rupees. */
+  cutValue?: number;
 }
 
 /** Live figures for a plan voucher before it is created. `message` is null when allowed. */
@@ -227,6 +253,11 @@ export interface PlanVoucherPreviewResponse {
   maxPercent: number | null;
   allowed: boolean;
   message: string | null;
+  /** The cut fields are null when no cut was asked for. */
+  cutAmount: number | null;
+  cutMax: number | null;
+  cutAllowed: boolean | null;
+  cutMessage: string | null;
 }
 
 /** Filters for the voucher list; any left out is not applied. */

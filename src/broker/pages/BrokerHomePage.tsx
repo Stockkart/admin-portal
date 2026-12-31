@@ -10,6 +10,7 @@ import {
   Text,
 } from '@inventory-platform/ui-kit';
 import { formatRupees } from '../../plan-admin/ui/planPricing';
+import { partLabel } from '../model/partLabel';
 import { formatDateTime } from '../../broker-admin/forms/brokerAdminForms';
 import { brokerErrorMessage } from '../forms/brokerForms';
 import {
@@ -92,7 +93,7 @@ export function BrokerHomePage() {
             {earnings.data?.map((e) => (
               <Inline key={e.rowId} justify="between" align="center" gap="sm" flexWrap>
                 <Stack gap="none">
-                  <Text>{e.part}</Text>
+                  <Text>{partLabel(e.part)}</Text>
                   <Text variant="caption" color="secondary">
                     {formatDateTime(e.createdAt)} · {e.status}
                   </Text>

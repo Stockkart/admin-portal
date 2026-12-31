@@ -73,6 +73,8 @@ export interface AuditShopRow {
   shopId: string;
   shopName: string;
   shopState: string | null;
+  /** The shop's business type; null when it has none saved. */
+  verticalId?: string | null;
   shopPhone: string | null;
   shopEmail: string | null;
   ownerName: string | null;

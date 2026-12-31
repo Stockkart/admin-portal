@@ -82,8 +82,43 @@ describe('toPlanRequest', () => {
         badge: 'MOST_POPULAR',
         bestFor: 'Growing shops',
         linkedId: 'p2',
+        verticalId: null,
+        staffLimit: null,
       },
     });
+  });
+
+  it('sends the business type and staff limit of an HR plan, on create and on edit', () => {
+    const created = toPlanRequest(
+      {
+        ...emptyPlanForm(),
+        code: 'HR_ATTENDANCE',
+        planName: 'Attendance',
+        arcPrice: '100',
+        verticalId: 'hr',
+        staffLimit: '3',
+      },
+      null,
+    );
+    expect(created.ok && created.request).toMatchObject({ verticalId: 'hr', staffLimit: 3 });
+
+    const hr: AdminPlan = { ...plan, verticalId: 'hr', staffLimit: 5 };
+    const saved = toPlanRequest(planFormState(hr), hr.id);
+    expect(saved.ok && saved.request).toMatchObject({ verticalId: 'hr', staffLimit: 5 });
+    const noLimit = toPlanRequest({ ...planFormState(hr), staffLimit: '' }, hr.id);
+    expect(noLimit.ok && noLimit.request.staffLimit).toBeNull();
+  });
+
+  it('wants a staff limit of at least 1, on HR plans only', () => {
+    for (const staffLimit of ['0', '1.5', '-1', 'x']) {
+      const result = toPlanRequest(
+        { ...planFormState(plan), verticalId: 'hr', staffLimit },
+        plan.id,
+      );
+      expect(result).toEqual({ ok: false, errors: { staffLimit: expect.any(String) } });
+    }
+    const normal = toPlanRequest({ ...planFormState(plan), staffLimit: '0' }, plan.id);
+    expect(normal.ok && normal.request.staffLimit).toBeNull();
   });
 
   it('reports the rules the server would reject', () => {
@@ -196,6 +231,53 @@ describe('toAddOnRequest', () => {
   });
 });
 
+describe('toAddOnRequest for extra staff', () => {
+  const staff = {
+    ...emptyAddOnForm(),
+    code: 'HR_STAFF',
+    name: 'Extra staff',
+    price: '10',
+    grantType: 'STAFF' as const,
+    planCode: 'HR_ATTENDANCE',
+  };
+
+  it('is for one HR plan, one person per unit, billed yearly', () => {
+    const result = toAddOnRequest({ ...staff, grantsQuantity: '7', stackable: false }, true);
+    expect(result.ok && result.request).toMatchObject({
+      grantType: 'STAFF',
+      verticalId: 'hr',
+      planCode: 'HR_ATTENDANCE',
+      grantsQuantity: 1,
+      stackable: true,
+      billingType: 'ANNUAL',
+      grantsFeature: null,
+    });
+  });
+
+  it('needs the HR plan', () => {
+    expect(toAddOnRequest({ ...staff, planCode: '' }, true)).toEqual({
+      ok: false,
+      errors: { planCode: 'Choose the HR plan this goes with.' },
+    });
+  });
+
+  it('keeps the stored business type and plan on edit, and sends neither for other add-ons', () => {
+    const stored: AdminAddOn = {
+      ...addOn,
+      grantType: 'STAFF',
+      verticalId: 'hr',
+      planCode: 'HR_SALARY',
+    };
+    const saved = toAddOnRequest(addOnFormState(stored), false);
+    expect(saved.ok && saved.request).toMatchObject({ verticalId: 'hr', planCode: 'HR_SALARY' });
+
+    const seats = toAddOnRequest({ ...addOnFormState(addOn), planCode: 'HR_SALARY' }, false);
+    expect(seats.ok && seats.request).toMatchObject({ verticalId: null, planCode: null });
+    const hrSeats = toAddOnRequest({ ...addOnFormState(addOn), verticalId: 'hr' }, false);
+    expect(hrSeats.ok && hrSeats.request.verticalId).toBe('hr');
+  });
+});
+
 describe('toGrantRequest', () => {
   it('sends the expiry as the end of the IST day, and needs a reason', () => {
     const result = toGrantRequest(
@@ -253,6 +335,9 @@ describe('describeAddOnGrant', () => {
     expect(
       describeAddOnGrant({ grantType: 'FEATURE', grantsQuantity: 1 }, label, 'MARKETING'),
     ).toBe('Marketing');
+    expect(describeAddOnGrant({ grantType: 'STAFF', grantsQuantity: 1 }, label, null)).toBe(
+      '1 extra staff',
+    );
   });
 });
 

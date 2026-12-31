@@ -85,6 +85,7 @@ export function PlansPanel() {
                     <Text weight="semibold">{p.planName}</Text>
                     <Text variant="caption" color="secondary">
                       {p.code ?? 'No code'}
+                      {p.verticalId === 'hr' ? ' · HR only' : ''}
                       {p.badge ? ` · ${p.badge}` : ''}
                     </Text>
                   </TableCell>
