@@ -12,6 +12,7 @@ export const BROKER_PATHS = {
   awaitingApproval: '/broker/awaiting-approval',
   network: '/broker/network',
   vouchers: '/broker/vouchers',
+  course: '/broker/course',
   earnings: '/broker/earnings',
   withdrawals: '/broker/withdrawals',
 } as const;

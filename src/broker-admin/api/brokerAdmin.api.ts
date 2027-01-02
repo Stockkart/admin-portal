@@ -22,6 +22,14 @@ import type {
   SellRight,
   SellRightPreviewResponse,
 } from '../model/types';
+import type {
+  AdminCourseResponse,
+  AdminCourseSection,
+  CourseProgressResponse,
+  CourseSectionRequest,
+  CourseUploadUrlRequest,
+  CourseUploadUrlResponse,
+} from '../model/course.types';
 import { normaliseRules } from '../../broker/model/rules';
 import { BROKER_ADMIN_ENDPOINTS as E } from './endpoints';
 
@@ -34,6 +42,8 @@ const post = async <T>(url: string, body?: unknown) =>
   (await apiClient.post<ApiResponse<T>>(url, body)).data;
 const put = async <T>(url: string, body?: unknown) =>
   (await apiClient.put<ApiResponse<T>>(url, body)).data;
+
+const del = async <T>(url: string) => (await apiClient.delete<ApiResponse<T>>(url)).data;
 
 const compact = (params: Record<string, string | undefined>) =>
   Object.fromEntries(Object.entries(params).filter(([, v]) => v)) as Record<string, string>;
@@ -97,6 +107,19 @@ export const brokerAdminApi = {
     post<unknown>(E.TRAINING_CONFIRM(orderId), { reason }),
   forfeitTraining: (orderId: string, reason: string) =>
     post<unknown>(E.TRAINING_FORFEIT(orderId), { reason }),
+
+  course: () => get<AdminCourseResponse>(E.COURSE),
+  createCourseSection: (body: CourseSectionRequest) =>
+    post<AdminCourseSection>(E.COURSE_SECTIONS, body),
+  /** A full replace: send every lesson and question, with its id when it has one. */
+  updateCourseSection: (id: string, body: CourseSectionRequest) =>
+    put<AdminCourseSection>(E.COURSE_SECTION(id), body),
+  deleteCourseSection: (id: string) => del<unknown>(E.COURSE_SECTION(id)),
+  /** `sectionIds` must be every existing section id, in the new order. */
+  reorderCourseSections: (sectionIds: string[]) => put<unknown>(E.COURSE_ORDER, { sectionIds }),
+  courseUploadUrl: (body: CourseUploadUrlRequest) =>
+    post<CourseUploadUrlResponse>(E.COURSE_UPLOAD_URL, body),
+  courseProgress: () => get<CourseProgressResponse>(E.COURSE_PROGRESS),
 
   withdrawals: (status?: string) =>
     get<BrokerWithdrawalResponse[]>(E.WITHDRAWALS, compact({ status })),

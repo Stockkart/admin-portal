@@ -15,5 +15,6 @@ export const brokerKeys = {
   balance: () => [...base.all, 'balance'] as const,
   earnings: (page: number, size: number) => [...base.all, 'earnings', page, size] as const,
   withdrawals: () => [...base.all, 'withdrawals'] as const,
+  course: () => [...base.all, 'course'] as const,
   pendingKycChange: () => [...base.all, 'pending-kyc-change'] as const,
 };

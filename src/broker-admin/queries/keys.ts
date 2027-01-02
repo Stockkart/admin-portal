@@ -18,5 +18,7 @@ export const brokerAdminKeys = {
     [...base.all, 'ledger', brokerId, orderId] as const,
   reviews: () => [...base.all, 'reviews'] as const,
   training: () => [...base.all, 'training'] as const,
+  course: () => [...base.all, 'course'] as const,
+  courseProgress: () => [...base.all, 'course-progress'] as const,
   withdrawals: (status: string) => [...base.all, 'withdrawals', status] as const,
 };

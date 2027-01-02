@@ -24,4 +24,7 @@ export const BROKER_ENDPOINTS = {
   BALANCE: '/broker/balance',
   EARNINGS: '/broker/earnings',
   WITHDRAWALS: '/broker/withdrawals',
+  COURSE: '/broker/course',
+  COURSE_LESSON_WATCHED: (lessonId: string) => `/broker/course/lessons/${lessonId}/watched`,
+  COURSE_QUIZ: (sectionId: string) => `/broker/course/sections/${sectionId}/quiz`,
 } as const;

@@ -9,6 +9,7 @@ import type {
   PoolRule,
   SellRight,
 } from '../model/types';
+import type { CourseSectionRequest, CourseUploadUrlRequest } from '../model/course.types';
 import { brokerAdminKeys as keys } from './keys';
 
 /** Any write can change statuses, counts and queues, so every broker-admin query is refetched. */
@@ -120,3 +121,21 @@ export const usePayWithdrawalMutation = () =>
   useWrite((v: { id: string; body: PayWithdrawalRequest }) => api.payWithdrawal(v.id, v.body));
 export const useRejectWithdrawalMutation = () =>
   useWrite((v: { id: string; reason: string }) => api.rejectWithdrawal(v.id, v.reason));
+
+export const useBrokerCourseAdminQuery = () =>
+  useQuery({ queryKey: keys.course(), queryFn: api.course });
+export const useCourseProgressQuery = () =>
+  useQuery({ queryKey: keys.courseProgress(), queryFn: api.courseProgress });
+export const useCreateCourseSectionMutation = () =>
+  useWrite((body: CourseSectionRequest) => api.createCourseSection(body));
+export const useUpdateCourseSectionMutation = () =>
+  useWrite((v: { id: string; body: CourseSectionRequest }) =>
+    api.updateCourseSection(v.id, v.body),
+  );
+export const useDeleteCourseSectionMutation = () =>
+  useWrite((id: string) => api.deleteCourseSection(id));
+export const useReorderCourseSectionsMutation = () =>
+  useWrite((sectionIds: string[]) => api.reorderCourseSections(sectionIds));
+/** Asks where to send a file. Nothing is stored by this call, so no query is refetched. */
+export const useCourseUploadUrlMutation = () =>
+  useMutation({ mutationFn: (body: CourseUploadUrlRequest) => api.courseUploadUrl(body) });

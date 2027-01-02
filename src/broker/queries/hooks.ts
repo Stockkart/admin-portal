@@ -13,6 +13,8 @@ import type {
   CommissionRule,
   SellRight,
 } from '../model/types';
+import { withLessonWatched, withQuizResult } from '../model/course';
+import type { CourseQuizAnswers, CourseResponse } from '../model/course.types';
 import { brokerKeys } from './keys';
 
 export function useBrokerMeQuery(enabled: boolean) {
@@ -195,5 +197,33 @@ export function useRequestWithdrawalMutation() {
       void queryClient.invalidateQueries({ queryKey: brokerKeys.withdrawals() });
       void queryClient.invalidateQueries({ queryKey: brokerKeys.balance() });
     },
+  });
+}
+
+export const useBrokerCourseQuery = () =>
+  useQuery({ queryKey: brokerKeys.course(), queryFn: brokerApi.course });
+
+/** Ticks the lesson in the cached course once the server has stored it; the page is not reloaded, so the video keeps playing. */
+export function useMarkLessonWatchedMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (lessonId: string) => brokerApi.markLessonWatched(lessonId),
+    onSuccess: (_, lessonId) =>
+      queryClient.setQueryData<CourseResponse>(brokerKeys.course(), (course) =>
+        course ? withLessonWatched(course, lessonId) : course,
+      ),
+  });
+}
+
+/** Returns the marked attempt and keeps its score on the section in the cached course. */
+export function useSubmitCourseQuizMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ sectionId, answers }: { sectionId: string; answers: CourseQuizAnswers }) =>
+      brokerApi.submitCourseQuiz(sectionId, answers),
+    onSuccess: (result, { sectionId }) =>
+      queryClient.setQueryData<CourseResponse>(brokerKeys.course(), (course) =>
+        course ? withQuizResult(course, sectionId, result) : course,
+      ),
   });
 }

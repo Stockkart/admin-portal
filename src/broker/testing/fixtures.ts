@@ -1,3 +1,4 @@
+import type { CourseResponse } from '../model/course.types';
 import type { BrokerResponse, KycChangeResponse } from '../model/types';
 
 export function me(over: Partial<BrokerResponse> = {}): BrokerResponse {
@@ -51,6 +52,74 @@ export function kycChange(over: Partial<KycChangeResponse> = {}): KycChangeRespo
     currentBankName: 'HDFC',
     currentAccountMasked: '••••6621',
     currentIfsc: 'HDFC0000123',
+    ...over,
+  };
+}
+
+/** A course with two sections: two videos and a two-question quiz, then one video and no quiz. */
+export function course(over: Partial<CourseResponse> = {}): CourseResponse {
+  return {
+    sections: [
+      {
+        id: 's1',
+        title: 'Getting started',
+        description: 'What StockKart is.',
+        lessons: [
+          {
+            id: 'l1',
+            title: 'Welcome',
+            description: 'A short hello.',
+            durationSec: 240,
+            media: {
+              sources: [
+                { url: 'https://media.stockkart.co.in/course/welcome-720.mp4', height: 720 },
+                { url: 'https://media.stockkart.co.in/course/welcome-1080.mp4', height: 1080 },
+              ],
+              posterUrl: 'https://media.stockkart.co.in/course/welcome.jpg',
+            },
+            watched: true,
+          },
+          {
+            id: 'l2',
+            title: 'Meet the shop owner',
+            description: 'How to open the talk.',
+            durationSec: 200,
+            media: {
+              sources: [{ url: 'https://media.stockkart.co.in/course/meet-720.mp4', height: 720 }],
+              posterUrl: null,
+            },
+            watched: false,
+          },
+        ],
+        quiz: {
+          questions: [
+            { id: 'q1', text: 'Who buys a plan?', options: ['The shop', 'The broker'] },
+            { id: 'q2', text: 'When are you paid?', options: ['Never', 'After the sale', 'Daily'] },
+          ],
+          result: null,
+        },
+      },
+      {
+        id: 's2',
+        title: 'Closing the sale',
+        description: null,
+        lessons: [
+          {
+            id: 'l3',
+            title: 'Using vouchers',
+            description: null,
+            durationSec: null,
+            media: {
+              sources: [{ url: 'https://media.stockkart.co.in/course/vouchers.mp4', height: 1080 }],
+              posterUrl: null,
+            },
+            watched: false,
+          },
+        ],
+        quiz: { questions: [], result: null },
+      },
+    ],
+    totals: { lessons: 3, watched: 1 },
     ...over,
   };
 }

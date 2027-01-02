@@ -19,6 +19,7 @@ export const ADMIN_PATHS = {
   brokerTree: '/broker-tree',
   brokerReviews: '/broker-reviews',
   brokerTraining: '/broker-training',
+  brokerCourse: '/broker-course',
   brokerWithdrawals: '/broker-withdrawals',
   brokerKycChanges: '/broker-kyc-changes',
 } as const;

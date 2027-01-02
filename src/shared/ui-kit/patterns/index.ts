@@ -1,4 +1,4 @@
-export { PaginationBar, PageHeader, ConfirmDialog } from './PaginationBar';
+export { PaginationBar, PageHeader, ConfirmDialog, EmptyState } from './PaginationBar';
 export {
   SegmentedControl,
   type SegmentedControlProps,

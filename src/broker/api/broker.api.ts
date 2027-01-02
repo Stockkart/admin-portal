@@ -26,6 +26,12 @@ import type {
   SellRight,
 } from '../model/types';
 import type { SellRightPreviewResponse } from '../../broker-admin/model/types';
+import { normaliseCourse } from '../model/course';
+import type {
+  CourseQuizAnswers,
+  CourseQuizSubmitResponse,
+  CourseResponse,
+} from '../model/course.types';
 import { normaliseRules } from '../model/rules';
 import { BROKER_ENDPOINTS as E } from './endpoints';
 
@@ -91,4 +97,10 @@ export const brokerApi = {
     get<EarningRow[]>(E.EARNINGS, { page: String(page), size: String(size) }),
   requestWithdrawal: () => post<BrokerWithdrawalResponse>(E.WITHDRAWALS),
   withdrawals: () => get<BrokerWithdrawalResponse[]>(E.WITHDRAWALS),
+
+  course: () => get<CourseResponse>(E.COURSE).then(normaliseCourse),
+  /** Safe to repeat: the server keeps the first time the lesson was watched. */
+  markLessonWatched: (lessonId: string) => post<unknown>(E.COURSE_LESSON_WATCHED(lessonId)),
+  submitCourseQuiz: (sectionId: string, answers: CourseQuizAnswers) =>
+    post<CourseQuizSubmitResponse>(E.COURSE_QUIZ(sectionId), { answers }),
 };

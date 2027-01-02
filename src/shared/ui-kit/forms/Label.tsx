@@ -35,6 +35,20 @@ export function Checkbox({ label, className, id, ...rest }: CheckboxProps) {
   );
 }
 
+export interface RadioProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
+  label: ReactNode;
+}
+
+/** One radio button with its label; give the radios of one choice the same `name`. */
+export function Radio({ label, className, ...rest }: RadioProps) {
+  return (
+    <label className={cn(styles.radioOption, className)}>
+      <input type="radio" {...rest} />
+      <span>{label}</span>
+    </label>
+  );
+}
+
 export interface RadioGroupProps {
   name: string;
   value: string;

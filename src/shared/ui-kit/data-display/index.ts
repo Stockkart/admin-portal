@@ -11,3 +11,4 @@ export {
   CardBody,
   Tabs,
 } from './Table';
+export { Accordion, ListButton, type AccordionProps, type ListButtonProps } from './Accordion';
